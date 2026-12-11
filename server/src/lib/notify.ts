@@ -47,10 +47,10 @@ const SUBJECTS: Record<string, string> = {
   new_contribution: 'Someone is contributing to your nomination',
   new_inquiry: 'You received a new inquiry',
   team_member_joined: 'Someone joined a study team you’re on',
-  watched_comment: 'New comment on a study you subscribe to',
-  watched_update: 'New progress update on a study you subscribe to',
-  watched_contribution: 'New contributor on a study you subscribe to',
-  watched_status: 'Status change on a study you subscribe to',
+  watched_comment: 'New comment on a study you follow',
+  watched_update: 'New progress update on a study you follow',
+  watched_contribution: 'New contributor on a study you follow',
+  watched_status: 'Status change on a study you follow',
   new_nomination: 'New nomination awaiting review',
   nomination_edited: 'An edited nomination is awaiting review',
   completion_requested: 'Completion approval requested',
@@ -152,15 +152,19 @@ export async function notifySubscribers(
   nominationId: string,
   type: string,
   data: Record<string, unknown>,
-  excludeUid?: string | null,
+  // Who not to tell: the person who caused the event, and anyone who already
+  // got a direct notification about it (e.g. the nominator, who follows their
+  // own nominations).
+  exclude?: string | null | (string | null | undefined)[],
 ): Promise<void> {
+  const skip = new Set((Array.isArray(exclude) ? exclude : [exclude]).filter(Boolean))
   const subs = await db
     .select({ userUid: schema.subscriptions.userUid })
     .from(schema.subscriptions)
     .where(eq(schema.subscriptions.nominationId, nominationId))
   await notify(
     subs
-      .filter((s) => s.userUid !== excludeUid)
+      .filter((s) => !skip.has(s.userUid))
       .map((s) => ({ userUid: s.userUid, type, data: { nominationId, ...data } })),
   )
 }

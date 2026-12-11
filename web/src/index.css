@@ -1,50 +1,78 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap');
 @import 'tailwindcss';
 
 /*
   Replicate This — "Scholarly & approachable."
-  Warm paper, deep ink, FORRT green. Newsreader (editorial serif) for headings,
-  Inter for body, and IBM Plex Mono reserved strictly for real data (DOIs, tallies).
-  Calm and journal-like, not futuristic.
+  Shares its look with its two homes. From FORRT's identity: warm paper, slate
+  ink, lapis blue, Newsreader (editorial serif) for page and study titles and
+  Source Sans 3 for everything else, and the brick illustrations. From the
+  University of Münster's: the same lapis, the diagonal edge on colour blocks
+  (with a thin cyan line beside it) and triangle bullets. Figures use tabular
+  numerals. Calm and journal-like.
 */
 @theme {
-  --color-background: #faf9f5; /* paper */
-  --color-foreground: #17211f; /* ink  */
-  --color-muted: #f1efe8;
-  --color-muted-foreground: #5f6b66;
+  --color-background: #fefdf6; /* paper */
+  --color-foreground: #262d35; /* ink  */
+  --color-muted: #f2f1ea;
+  --color-muted-foreground: #56625d;
   --color-border: #e5e2d9;
   --color-input: #d7d3c8;
-  --color-ring: #047857;
+  --color-ring: #005a87;
 
-  --color-primary: #047857;
+  --color-primary: #005a87;
   --color-primary-foreground: #ffffff;
 
-  --color-secondary: #f1efe8;
-  --color-secondary-foreground: #17211f;
+  --color-secondary: #f2f1ea;
+  --color-secondary-foreground: #262d35;
 
-  --color-accent: #ecf6f1; /* soft green surface */
-  --color-accent-foreground: #0a5c47;
+  --color-accent: #e3eef5; /* soft blue surface */
+  --color-accent-foreground: #003f5f;
 
-  --color-destructive: #b4531a; /* muted terracotta */
+  --color-destructive: #a8322d; /* brick red, distinct from in-progress amber */
   --color-destructive-foreground: #ffffff;
 
   --color-card: #ffffff;
-  --color-card-foreground: #17211f;
+  --color-card-foreground: #262d35;
 
   /* Named brand tokens */
-  --color-ink: #17211f;
-  --color-paper: #faf9f5;
-  --color-forest: #0a5c47;
-  --color-green: #047857; /* 4.97:1 or better on paper, white and tint */
-  --color-green-tint: #ecf6f1;
+  --color-ink: #262d35;
+  --color-paper: #fefdf6;
+  /* Lapis: FORRT's research blue and Münster's lapis (#00578a) are the same hue. */
+  --color-brand-deep: #003f5f; /* 11.0:1 on paper */
+  --color-brand: #005a87; /* 7.3:1 on paper, 6.3:1 on band and tint; white on it 7.5:1 */
+  --color-brand-tint: #e3eef5;
+  /* Münster cyan: decorative lines only, never text. */
+  --color-cyan: #009dd1;
+  /* Text on the deep blue blocks (hero, result, footer): 8.8:1 and 6.4:1. */
+  --color-on-deep: #d6e6f1;
+  --color-on-deep-label: #a9c8dc;
   --color-amber: #b4531a;
   --color-line: #e5e2d9;
+  --color-row-hover: #f6f5ef;
+  /* Colour blocks: a pale blue band behind every page header, deep blue for
+     the visitor hero, finished-study results and the footer. */
+  --color-band: #e3eef5;
+  --color-band-line: #c3d8e6;
+  --color-band-ink: #0d2c40;
 
   --radius: 0.5rem;
 
+  /* Source Sans 3 runs smaller than most UI faces, so the small steps sit a
+     pixel above Tailwind's: 14px is the smallest body/helper size (timestamps, helper lines). */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-sans: 'Source Sans 3', 'Source Sans Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Status scale: each lifecycle stage gets its own colour. */
+  --color-status-pending: #8a8f8c;
+  --color-status-open: #005a87;
+  --color-status-progress: #b45309;
+  --color-status-done: #003f5f;
 }
 
 html,
@@ -74,55 +102,151 @@ body {
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
-}
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  letter-spacing: -0.01em;
-}
+  /* Native controls in the site's colours. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-brand);
+    width: 1rem;
+    height: 1rem;
+  }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2356625d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.625rem center;
+    padding-right: 2rem !important;
+  }
 
-/* Small uppercase label (sans, calm) */
-.eyebrow {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-green);
-}
-
-/* Shared form control */
-.input {
-  width: 100%;
-  border-radius: var(--radius);
-  border: 1px solid var(--color-input);
-  background: var(--color-card);
-  padding: 0.5rem 0.625rem;
-  /* 16px on phones: iOS Safari zooms into any field set smaller when tapped. */
-  font-size: 1rem;
-  color: var(--color-ink);
-}
-@media (min-width: 640px) {
-  .input {
-    font-size: 0.875rem;
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 }
-.input:focus {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 1px;
+
+/* A disabled primary button reads as unavailable (neutral grey), never as a
+   faded version of the active one. Unlayered so it beats Tailwind's bg-brand. */
+button.bg-brand:disabled {
+  background-color: var(--color-card);
+  color: var(--color-muted-foreground);
+  opacity: 0.7;
+  box-shadow: inset 0 0 0 1px var(--color-input);
 }
 
-/* Real data figures only (tallies, DOIs, tokens) */
-.data {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+/* Component classes live in @layer components so Tailwind utilities
+   (hidden, px-*, text-destructive, etc.) override them at call sites,
+   while beating base element styles such as h1/h2/h3. */
+@layer components {
+  /* Inline metadata ("In progress / Replication / Psychology"): one separator everywhere. */
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0.25rem;
+  }
+  .meta > * + *::before {
+    content: '/';
+    margin: 0 0.5rem;
+    color: var(--color-input);
+  }
+
+  /* Section heading inside a page: one style everywhere. */
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    color: var(--color-ink);
+  }
+
+  /* Label for a small group of facts or controls (sentence case, not caps). */
+  .label {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  /* Buttons: one primary, one secondary, one quiet text style everywhere. */
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: var(--radius);
+    padding: 0.4375rem 0.875rem;
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .btn-primary {
+    background: var(--color-brand);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-brand-deep);
+  }
+  .btn-primary:disabled {
+    background: var(--color-card);
+    color: var(--color-muted-foreground);
+    box-shadow: inset 0 0 0 1px var(--color-input);
+    opacity: 0.7;
+  }
+  .btn-secondary {
+    border: 1px solid var(--color-input);
+    background: var(--color-card);
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-brand);
+  }
+  .btn-secondary:disabled {
+    opacity: 0.55;
+  }
+  .btn-sm {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.875rem;
+  }
+
+  /* Shared form control */
+  .input {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-input);
+    /* background-color, not the shorthand, so selects keep their chevron. */
+    background-color: var(--color-card);
+    padding: 0.5rem 0.625rem;
+    /* 16px on phones: iOS Safari zooms into any field set smaller when tapped. */
+    font-size: 1rem;
+    color: var(--color-ink);
+  }
+  @media (min-width: 640px) {
+    .input {
+      font-size: 0.9375rem;
+    }
+  }
+  .input:focus {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 1px;
+  }
+
+  /* Figures that line up (tallies, counts) */
+  .data {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* Rendered markdown (guidelines, code of conduct) */
 .markdown {
-  font-size: 0.9rem;
-  line-height: 1.65;
+  font-size: 1rem;
+  line-height: 1.7;
   color: var(--color-foreground);
 }
 .markdown h1,
@@ -135,13 +259,16 @@ h3 {
   margin: 1.4em 0 0.5em;
 }
 .markdown h1 {
-  font-size: 1.5rem;
+  font-size: 2rem;
+  line-height: 1.15;
+  margin-bottom: 0.75em;
 }
 .markdown h2 {
-  font-size: 1.2rem;
+  font-size: 1.3125rem;
+  margin-top: 2em;
 }
 .markdown h3 {
-  font-size: 1.02rem;
+  font-size: 1.0625rem;
 }
 /* Only reached by documents embedded with headings shifted down a level. */
 .markdown h4 {
@@ -159,13 +286,26 @@ h3 {
   margin: 0.3em 0;
 }
 .markdown ul {
-  list-style: disc;
+  list-style: none;
+}
+/* Triangle bullets, as in the Münster templates. */
+.markdown ul > li {
+  position: relative;
+}
+.markdown ul > li::before {
+  content: '';
+  position: absolute;
+  left: -1.05em;
+  top: 0.62em;
+  border-style: solid;
+  border-width: 0.3em 0 0.3em 0.5em;
+  border-color: transparent transparent transparent var(--color-brand);
 }
 .markdown ol {
   list-style: decimal;
 }
 .markdown a {
-  color: var(--color-green);
+  color: var(--color-brand-deep);
   text-decoration: underline;
 }
 .markdown strong {
@@ -173,7 +313,7 @@ h3 {
   color: var(--color-ink);
 }
 .markdown blockquote {
-  border-left: 3px solid var(--color-green);
+  border-left: 3px solid var(--color-brand);
   margin: 0.8em 0;
   padding: 0.2em 0 0.2em 1em;
   color: var(--color-muted-foreground);
@@ -194,6 +334,17 @@ h3 {
   margin-top: 0;
 }
 
+/*
+  Diagonal lower edge for a colour block, after the Münster templates: the
+  block drops by a fixed height from left to right, so the angle stays gentle
+  on phones and wide screens alike. <SlantedBlock> adds the bottom padding
+  and the thin cyan line that runs just below the edge.
+*/
+.slant-bottom {
+  --slant: 2.75rem;
+  position: relative;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;

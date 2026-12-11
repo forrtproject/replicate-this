@@ -71,6 +71,8 @@ contributionsRouter.get('/mine', async (c) => {
       message: schema.contributions.message,
       createdAt: schema.contributions.createdAt,
       nomination: schema.nominations,
+      upvotes: sql<number>`(select count(*)::int from votes v where v.nomination_id = ${schema.nominations.id})`,
+      contributions: sql<number>`(select count(*)::int from contributions ct where ct.nomination_id = ${schema.nominations.id})`,
     })
     .from(schema.contributions)
     .innerJoin(
@@ -79,7 +81,18 @@ contributionsRouter.get('/mine', async (c) => {
     )
     .where(eq(schema.contributions.contributorUid, user.id))
     .orderBy(desc(schema.contributions.createdAt))
-  return c.json({ contributions: rows })
+  return c.json({
+    contributions: rows.map((r) => ({
+      nominationId: r.nominationId,
+      message: r.message,
+      createdAt: r.createdAt,
+      nomination: {
+        ...r.nomination,
+        upvotes: r.upvotes,
+        contributions: r.contributions,
+      },
+    })),
+  })
 })
 
 // Signal intent to replicate. Auto-accepted — no handshake.
@@ -118,7 +131,7 @@ contributionsRouter.post('/:nominationId', async (c) => {
       },
     ])
   }
-  await notifySubscribers(nominationId, 'watched_contribution', {}, user.id)
+  await notifySubscribers(nominationId, 'watched_contribution', {}, [user.id, nomination.nominatorUid])
 
   if (isNewJoin) {
     // Auto-subscribe the new member to the study they just joined.
