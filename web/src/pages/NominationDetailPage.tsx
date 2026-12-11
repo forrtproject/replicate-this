@@ -285,7 +285,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * the write-up, so readers see the outcome before anything else.
  */
 function Outcome({ nomination: n }: { nomination: NominationDetail }) {
-  const { data: updates, isLoading } = useUpdates(n.id)
+  const { data: updates, isLoading, isError } = useUpdates(n.id)
   const result = pickResultUpdate(updates)
   return (
     <section
@@ -320,7 +320,11 @@ function Outcome({ nomination: n }: { nomination: NominationDetail }) {
         </>
       ) : (
         <p className="mt-2 text-sm text-on-deep">
-          {isLoading ? 'Loading the result…' : 'The team has not posted a summary yet.'}
+          {isLoading
+            ? 'Loading the result…'
+            : isError
+              ? 'Could not load the result right now.'
+              : 'The team has not posted a summary yet.'}
         </p>
       )}
     </section>

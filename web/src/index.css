@@ -102,20 +102,43 @@ body {
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  /* Native controls in the site's colours. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-brand);
+    width: 1rem;
+    height: 1rem;
+  }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2356625d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.625rem center;
+    padding-right: 2rem !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+}
+
+/* A disabled primary button reads as unavailable (neutral grey), never as a
+   faded version of the active one. Unlayered so it beats Tailwind's bg-brand. */
+button.bg-brand:disabled {
+  background-color: var(--color-card);
+  color: var(--color-muted-foreground);
+  opacity: 0.7;
+  box-shadow: inset 0 0 0 1px var(--color-input);
 }
 
 /* Component classes live in @layer components so Tailwind utilities
-   (hidden, px-*, text-destructive, etc.) override them at call sites. */
+   (hidden, px-*, text-destructive, etc.) override them at call sites,
+   while beating base element styles such as h1/h2/h3. */
 @layer components {
-  /* A disabled primary button reads as unavailable (neutral grey), never as a
-     faded version of the active one. */
-  button.bg-brand:disabled {
-    background-color: var(--color-card);
-    color: var(--color-muted-foreground);
-    opacity: 0.7;
-    box-shadow: inset 0 0 0 1px var(--color-input);
-  }
-
   /* Inline metadata ("In progress / Replication / Psychology"): one separator everywhere. */
   .meta {
     display: flex;
@@ -218,28 +241,6 @@ body {
   .data {
     font-variant-numeric: tabular-nums;
   }
-}
-
-/* Native controls in the site's colours. */
-input[type='checkbox'],
-input[type='radio'] {
-  accent-color: var(--color-brand);
-  width: 1rem;
-  height: 1rem;
-}
-select {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2356625d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.625rem center;
-  padding-right: 2rem !important;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  letter-spacing: -0.01em;
 }
 
 /* Rendered markdown (guidelines, code of conduct) */

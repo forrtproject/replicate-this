@@ -44,11 +44,13 @@ export function EmailPrefsEditor({
       return false
     }
     try {
-      const trimmed = email.trim()
-      await update.mutateAsync({ email: trimmed, prefs })
-      setEmail(trimmed)
+      const submittedEmail = email
+      const submittedPrefs = { ...prefs }
+      const trimmed = submittedEmail.trim()
+      await update.mutateAsync({ email: trimmed, prefs: submittedPrefs })
+      setEmail((current) => (current === submittedEmail ? trimmed : current))
       setSavedEmail(trimmed)
-      setSavedPrefs(prefs)
+      setSavedPrefs(submittedPrefs)
       setSaved(true)
       setTimeout(() => setSaved(false), 1500)
       return true

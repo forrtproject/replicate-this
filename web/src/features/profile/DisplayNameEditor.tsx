@@ -80,9 +80,6 @@ export function DisplayNameEditor({
         >
           {update.isPending ? 'Saving…' : 'Save name'}
         </button>
-        <span role="status" className="text-sm text-brand-deep">
-          {saved ? 'Saved' : ''}
-        </span>
         {!saved && name !== current && (
           <button
             type="button"
@@ -92,6 +89,9 @@ export function DisplayNameEditor({
             Undo
           </button>
         )}
+        <span role="status" className="text-sm text-brand-deep">
+          {saved ? 'Saved' : ''}
+        </span>
       </div>
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}

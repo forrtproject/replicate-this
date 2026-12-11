@@ -66,7 +66,7 @@ export function ContributionPanel({ nomination: n }: { nomination: NominationDet
       {/* Study team roster */}
       {showRoster && loadingTeam ? (
         <p className="mt-2 text-sm text-muted-foreground">Loading team…</p>
-      ) : showRoster && teamError ? (
+      ) : showRoster && teamError && !team ? (
         <p className="mt-2 text-sm text-muted-foreground">Could not load the team right now.</p>
       ) : showRoster && contributors && contributors.length > 0 ? (
         <ul className="mt-3 space-y-3">

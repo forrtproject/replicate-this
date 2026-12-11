@@ -88,6 +88,8 @@ export function DashboardPage() {
             </div>
             {notifications.isLoading ? (
               <Empty>Loading notifications…</Empty>
+            ) : notifications.isError ? (
+              <Empty>Notifications couldn’t be loaded. Try again later.</Empty>
             ) : !notifications.data || notifications.data.notifications.length === 0 ? (
               <Empty>Nothing new. You’ll hear here when someone joins, comments or reviews your nominations.</Empty>
             ) : (
@@ -144,6 +146,8 @@ export function DashboardPage() {
             </h2>
             {nominations.isLoading ? (
               <Empty>Loading your nominations…</Empty>
+            ) : nominations.isError ? (
+              <Empty>Your nominations couldn’t be loaded. Try again later.</Empty>
             ) : !nominations.data || nominations.data.length === 0 ? (
               <Empty>
                 You haven’t nominated anything yet.{' '}
@@ -172,6 +176,8 @@ export function DashboardPage() {
             </h2>
             {contributions.isLoading ? (
               <Empty>Loading your study teams…</Empty>
+            ) : contributions.isError ? (
+              <Empty>Your study teams couldn’t be loaded. Try again later.</Empty>
             ) : !contributions.data || contributions.data.length === 0 ? (
               <Empty>Studies whose team you join appear here. You haven’t joined one yet; open studies are listed alongside.</Empty>
             ) : (

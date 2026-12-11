@@ -21,7 +21,7 @@ function assertSafeTarget() {
   }
   if (process.env.ALLOW_DEMO_ACTIVITY === '1') return
   const host = new URL(config.databaseUrl).hostname
-  if (!['localhost', '127.0.0.1', '::1'].includes(host)) {
+  if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(host)) {
     throw new Error(
       `Refusing to rewrite non-local database "${host}". Set ALLOW_DEMO_ACTIVITY=1 to override.`,
     )

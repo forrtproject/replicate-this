@@ -12,7 +12,7 @@ import { usePageTitle } from '@/lib/page-title'
 
 export function UsersPage() {
   usePageTitle('Users')
-  const { data: users, isLoading } = useAdminUsers()
+  const { data: users, isLoading, isError } = useAdminUsers()
   const { data: session } = useSession()
   const setRole = useSetUserRole()
   const [error, setError] = useState('')
@@ -50,6 +50,9 @@ export function UsersPage() {
       )}
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading users…</p>}
+      {isError && (
+        <p className="mb-4 text-sm text-destructive">Could not load users. Please try again.</p>
+      )}
 
       <label className="mb-4 block max-w-sm">
         <span className="sr-only">Find a researcher</span>
@@ -74,7 +77,7 @@ export function UsersPage() {
             </tr>
           </thead>
           <tbody>
-            {!isLoading && shown.length === 0 && (
+            {!isLoading && !isError && users !== undefined && shown.length === 0 && (
               <tr className="border-t border-line">
                 <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
                   {q ? `No researchers match “${query.trim()}”.` : 'No users yet.'}
@@ -136,13 +139,15 @@ export function UsersPage() {
                           <button
                             onClick={() => change(u, 'maintainer')}
                             disabled={setRole.isPending}
+                            autoFocus
                             className="btn-primary btn-sm"
                           >
                             {setRole.isPending ? 'Saving…' : 'Confirm'}
                           </button>
                           <button
                             onClick={() => setConfirmGrantId(null)}
-                            className="px-1.5 text-xs text-muted-foreground hover:text-ink"
+                            disabled={setRole.isPending}
+                            className="px-2 py-1 text-xs text-muted-foreground hover:text-ink disabled:opacity-60"
                           >
                             Cancel
                           </button>

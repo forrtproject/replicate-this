@@ -171,6 +171,7 @@ function EmojiPicker({
 }) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
+  if (disabled && open) setOpen(false)
   const shown = open && !disabled
 
   // Close on an outside click or Escape, like any other menu on the page.
