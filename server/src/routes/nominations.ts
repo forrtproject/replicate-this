@@ -115,6 +115,7 @@ function parseNominationFields(body: Record<string, unknown>) {
   const designDeviations = String(body.designDeviations ?? '').trim()
   const replicationWorkshop = body.replicationWorkshop === true
   const experimentalResearch = body.experimentalResearch === true
+  const computationalResearch = body.computationalResearch === true
   const availability = Array.isArray(body.availability)
     ? [...new Set(body.availability.map(String))].filter((a) =>
         AVAILABILITY_KEYS.includes(a as never),
@@ -159,6 +160,7 @@ function parseNominationFields(body: Record<string, unknown>) {
     designDeviations,
     replicationWorkshop,
     experimentalResearch,
+    computationalResearch,
     availability,
     availabilityLinks,
   }
@@ -224,6 +226,7 @@ nominationsRouter.post('/', async (c) => {
       designDeviations: fields.designDeviations,
       replicationWorkshop: fields.replicationWorkshop,
       experimentalResearch: fields.experimentalResearch,
+      computationalResearch: fields.computationalResearch,
       nominatorUid: user.id,
       status: 'pending',
     })
@@ -284,6 +287,7 @@ nominationsRouter.patch('/:id', async (c) => {
       designDeviations: fields.designDeviations,
       replicationWorkshop: fields.replicationWorkshop,
       experimentalResearch: fields.experimentalResearch,
+      computationalResearch: fields.computationalResearch,
       status: 'pending',
       lastActivityAt: new Date(),
     })

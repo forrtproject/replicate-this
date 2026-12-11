@@ -156,6 +156,9 @@ export const nominations = pgTable('nominations', {
   // Nominator-set flag: the study is experimental research. Gates the
   // "Rx — Experimental Research" (ReScience X) target-journal tag.
   experimentalResearch: boolean('experimental_research').notNull().default(false),
+  // Nominator-set flag: the study is computational research (simulations,
+  // models). Gates the ReScience C target-journal tag.
+  computationalResearch: boolean('computational_research').notNull().default(false),
   // Locked Slack channel for the replication team, created on approval when
   // the Slack integration is configured. Empty = no channel.
   slackChannelId: text('slack_channel_id').notNull().default(''),

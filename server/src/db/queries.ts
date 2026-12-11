@@ -29,6 +29,8 @@ export interface NominationSummary {
   replicationWorkshop: boolean
   // Nominator-set flag: the study is experimental research.
   experimentalResearch: boolean
+  // Nominator-set flag: the study is computational research.
+  computationalResearch: boolean
   status: string
   // Pseudonymous short token for public attribution (never the full UID).
   nominatorToken: string | null
@@ -122,6 +124,7 @@ interface Row extends Record<string, unknown> {
   availability_links: Record<string, string> | null
   replication_games: boolean
   experimental_research: boolean
+  computational_research: boolean
   slack_channel_name: string
   justification: string
   data_location: string
@@ -158,6 +161,7 @@ function toSummary(r: Row): NominationSummary {
     availabilityLinks: r.availability_links ?? {},
     replicationWorkshop: r.replication_games,
     experimentalResearch: r.experimental_research,
+    computationalResearch: r.computational_research,
     status: r.status,
     nominatorToken: r.nominator_token,
     nominatorName: r.nominator_name,
@@ -188,7 +192,7 @@ export async function listPublicNominations(
 ): Promise<NominationSummary[]> {
   const res = await db.execute<Row>(sql`
     select n.id, n.doi, n.metadata, n.discipline, n.discipline_other, n.verification_type, n.availability,
-           n.availability_links, n.replication_games, n.experimental_research, n.status,
+           n.availability_links, n.replication_games, n.experimental_research, n.computational_research, n.status,
            n.last_activity_at, n.created_at, ${AGG(viewer)}
     from nominations n
     ${JOINS(viewer)}
@@ -206,7 +210,7 @@ export async function getNominationDetail(
 ): Promise<NominationDetail | null> {
   const res = await db.execute<Row>(sql`
     select n.id, n.doi, n.metadata, n.metadata_manual, n.discipline, n.discipline_other, n.verification_type,
-           n.availability, n.availability_links, n.replication_games, n.experimental_research,
+           n.availability, n.availability_links, n.replication_games, n.experimental_research, n.computational_research,
            n.justification, n.data_location, n.robustness_checks, n.design_deviations,
            n.slack_channel_name, n.status, n.last_activity_at, n.created_at, ${AGG(viewer)}
     from nominations n
