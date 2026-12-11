@@ -139,6 +139,7 @@ function isResolvableDoi(doi: string): boolean {
 /**
  * Reads what the issue form does not ask for off the maintainer labels:
  * moderation status, and the flags behind the derived RX / RC journal tags.
+ * An RC issue is also assumed to share code, since ReScience C reruns it.
  */
 function readLabels(labels: { name: string }[]) {
   const names = labels.map((l) => l.name.trim().toLowerCase())
@@ -156,7 +157,7 @@ function readLabels(labels: { name: string }[]) {
     verificationType,
     // "journal: RX" is only awarded to studies flagged as experimental research.
     experimentalResearch: names.includes('journal: rx'),
-    // "journal: RC" (ReScience C) marks computational research; such issues also shared code.
+    // "journal: RC" (ReScience C) marks computational research.
     computationalResearch: names.includes('journal: rc'),
     replicationWorkshop: names.includes('replication workshop') || names.includes('replication games'),
   }

@@ -3,7 +3,8 @@ import type { AvailabilityKey, VerificationType } from '@/types'
 /**
  * Target-journal tags: outlets that could publish the resulting replication /
  * reproduction study. Derived on the fly from the nomination's discipline,
- * verification type, and availability — never stored, so editing a nomination
+ * verification type, and nominator-set experimental / computational research
+ * flags — never stored, so editing a nomination
  * (or changing these rules) updates the tags everywhere at once.
  */
 

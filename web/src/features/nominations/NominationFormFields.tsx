@@ -228,62 +228,57 @@ export function NominationFormFields({
           Tags <span className="font-normal text-muted-foreground">(check all that apply)</span>
         </legend>
         <div className="space-y-2">
-          <div className="flex items-start gap-2 text-sm">
-            <input
-              id="replication-workshop"
-              type="checkbox"
-              checked={values.replicationWorkshop}
-              onChange={(e) => set({ replicationWorkshop: e.target.checked })}
-              className="mt-0.5 accent-[var(--color-brand)]"
-            />
-            <span>
-              <label htmlFor="replication-workshop" className="cursor-pointer">
-                Suits a one-day workshop
-              </label>
-              <span className="block text-[0.8125rem] text-muted-foreground">
-                A team could replicate or reproduce it in a day.
-              </span>
-            </span>
-          </div>
-          <div className="flex items-start gap-2 text-sm">
-            <input
-              id="experimental-research"
-              type="checkbox"
-              checked={values.experimentalResearch}
-              onChange={(e) => set({ experimentalResearch: e.target.checked })}
-              className="mt-0.5 accent-[var(--color-brand)]"
-            />
-            <span>
-              <label htmlFor="experimental-research" className="cursor-pointer">
-                Experimental research
-              </label>
-              <span className="block text-[0.8125rem] text-muted-foreground">
-                The study manipulates conditions rather than observing them.
-              </span>
-            </span>
-          </div>
-          <div className="flex items-start gap-2 text-sm">
-            <input
-              id="computational-research"
-              type="checkbox"
-              checked={values.computationalResearch}
-              onChange={(e) => set({ computationalResearch: e.target.checked })}
-              className="mt-0.5 accent-[var(--color-brand)]"
-            />
-            <span>
-              <label htmlFor="computational-research" className="cursor-pointer">
-                Computational research
-              </label>
-              <span className="block text-[0.8125rem] text-muted-foreground">
-                The results come from simulations or models, not from collected data.
-              </span>
-            </span>
-          </div>
+          <TagCheckbox
+            checked={values.replicationWorkshop}
+            onChange={(checked) => set({ replicationWorkshop: checked })}
+            label="Suits a one-day workshop"
+            hint="A team could replicate or reproduce it in a day."
+          />
+          <TagCheckbox
+            checked={values.experimentalResearch}
+            onChange={(checked) => set({ experimentalResearch: checked })}
+            label="Experimental research"
+            hint="The study manipulates conditions rather than observing them."
+          />
+          <TagCheckbox
+            checked={values.computationalResearch}
+            onChange={(checked) => set({ computationalResearch: checked })}
+            label="Computational research"
+            hint="The results come from simulations or models, not from collected data."
+          />
         </div>
       </fieldset>
 
 
     </>
+  )
+}
+
+// The whole row is the label, so the hit area clears the 24px minimum target.
+function TagCheckbox({
+  checked,
+  onChange,
+  label,
+  hint,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  label: string
+  hint: string
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 accent-[var(--color-brand)]"
+      />
+      <span>
+        {label}
+        <span className="block text-[0.8125rem] text-muted-foreground">{hint}</span>
+      </span>
+    </label>
   )
 }
 
