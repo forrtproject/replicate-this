@@ -20,6 +20,7 @@ export interface NominationFormValues {
   availabilityLinks: Partial<Record<AvailabilityKey, string>>
   replicationWorkshop: boolean
   experimentalResearch: boolean
+  computationalResearch: boolean
 }
 
 export function NominationFormFields({
@@ -258,6 +259,23 @@ export function NominationFormFields({
               </label>
               <span className="block text-[0.8125rem] text-muted-foreground">
                 The study manipulates conditions rather than observing them.
+              </span>
+            </span>
+          </div>
+          <div className="flex items-start gap-2 text-sm">
+            <input
+              id="computational-research"
+              type="checkbox"
+              checked={values.computationalResearch}
+              onChange={(e) => set({ computationalResearch: e.target.checked })}
+              className="mt-0.5 accent-[var(--color-brand)]"
+            />
+            <span>
+              <label htmlFor="computational-research" className="cursor-pointer">
+                Computational research
+              </label>
+              <span className="block text-[0.8125rem] text-muted-foreground">
+                The results come from simulations or models, not from collected data.
               </span>
             </span>
           </div>

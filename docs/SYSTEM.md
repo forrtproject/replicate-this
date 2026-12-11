@@ -156,6 +156,7 @@ sign-in, so nothing needs the tokens.
 | `design_deviations` | text | For replications: how the new design should differ (optional). |
 | `replication_games` | boolean | Nominator-set "Suits a one-day workshop" tag: the paper suits a one-day Replication Workshop (Institute for Replication). Code name `replicationWorkshop`; the column keeps its old name. |
 | `experimental_research` | boolean | Nominator-set flag that the study is experimental research. Gates the ReScience X target-journal tag. |
+| `computational_research` | boolean | Nominator-set flag that the study is computational research (simulations, models). Gates the ReScience C target-journal tag. |
 | `slack_channel_id` / `slack_channel_name` | text | The team's locked Slack channel, created at approval when the integration is configured. Empty = none. Only the *name* is exposed to the client. |
 | `nominator_uid` | text FK → user (set null) | |
 | `status` | text | Lifecycle state (§ 1). |
@@ -224,7 +225,7 @@ jsonb (usually `{ nominationId, … }`), `read_at`.
 
 - **Target-journal tags** (Replication Research (R2), Journal of Robustness Reports, JCRE,
   ReScience C, ReScience X) are computed on the fly from discipline /
-  verification type / availability (`web/src/features/nominations/journal-tags.ts`),
+  verification type / nominator flags (`web/src/features/nominations/journal-tags.ts`),
   so rule changes retroactively update every card.
 - **Researcher token** = first 8 chars of the user id, derived at read time.
 - **Aggregates** (upvotes, prediction split, contribution/comment/subscriber

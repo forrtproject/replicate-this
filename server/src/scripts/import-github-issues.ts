@@ -52,6 +52,7 @@ interface ParsedNomination {
   designDeviations: string
   availability: string[]
   experimentalResearch: boolean
+  computationalResearch: boolean
   replicationWorkshop: boolean
   status: string
   createdAt: Date
@@ -155,8 +156,8 @@ function readLabels(labels: { name: string }[]) {
     verificationType,
     // "journal: RX" is only awarded to studies flagged as experimental research.
     experimentalResearch: names.includes('journal: rx'),
-    // "journal: RC" (ReScience C) is gated on the study sharing open code.
-    hasOpenCode: names.includes('journal: rc'),
+    // "journal: RC" (ReScience C) marks computational research; such issues also shared code.
+    computationalResearch: names.includes('journal: rc'),
     replicationWorkshop: names.includes('replication workshop') || names.includes('replication games'),
   }
 }
@@ -192,8 +193,9 @@ function parseIssue(issue: GitHubIssue): ParsedNomination | { skip: string } {
     dataLocation: s['data location (if reproduction)'] ?? '',
     robustnessChecks: s['suggested robustness checks'] ?? '',
     designDeviations: s['suggested deviations from original design'] ?? '',
-    availability: labels.hasOpenCode ? ['open_code'] : [],
+    availability: labels.computationalResearch ? ['open_code'] : [],
     experimentalResearch: labels.experimentalResearch,
+    computationalResearch: labels.computationalResearch,
     replicationWorkshop: labels.replicationWorkshop,
     status: labels.status,
     createdAt: new Date(issue.created_at),
@@ -290,6 +292,7 @@ async function main() {
       designDeviations: n.designDeviations,
       replicationWorkshop: n.replicationWorkshop,
       experimentalResearch: n.experimentalResearch,
+      computationalResearch: n.computationalResearch,
       status: n.status,
       lastActivityAt: n.lastActivityAt,
     }

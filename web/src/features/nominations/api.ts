@@ -45,6 +45,7 @@ export interface SubmitNominationInput {
   designDeviations?: string
   replicationWorkshop?: boolean
   experimentalResearch?: boolean
+  computationalResearch?: boolean
   metadata?: NominationMetadata
 }
 

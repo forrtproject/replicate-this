@@ -71,6 +71,7 @@ function EditForm({ nomination: n }: { nomination: NominationDetail }) {
     availabilityLinks: n.availabilityLinks,
     replicationWorkshop: n.replicationWorkshop,
     experimentalResearch: n.experimentalResearch,
+    computationalResearch: n.computationalResearch,
   }))
 
   async function onSubmit(e: React.FormEvent) {

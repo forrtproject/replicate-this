@@ -33,6 +33,7 @@ const EMPTY_FORM: NominationFormValues = {
   availabilityLinks: {},
   replicationWorkshop: false,
   experimentalResearch: false,
+  computationalResearch: false,
 }
 
 const EMPTY_REFERENCE: NominationMetadata = {

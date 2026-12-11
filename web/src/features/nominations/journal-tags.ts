@@ -13,6 +13,8 @@ export interface JournalTagInput {
   availability: AvailabilityKey[]
   /** Nominator-flagged: the study is experimental research (gates the RX tag). */
   experimentalResearch?: boolean
+  /** Nominator-flagged: the study is computational research (gates the RC tag). */
+  computationalResearch?: boolean
 }
 
 export interface JournalTag {
@@ -47,10 +49,8 @@ const RULES: (JournalTag & { matches: (n: JournalTagInput) => boolean })[] = [
   {
     key: 'RC',
     name: 'ReScience C',
-    hint: 'Publishes reruns and rewrites of computational research. This study shares open code.',
-    // No "computational" discipline exists; open code is our signal that the
-    // study is computational enough to rerun or rewrite.
-    matches: (n) => n.availability.includes('open_code'),
+    hint: 'Publishes reruns and rewrites of computational research, such as simulations and models. The nominator marked this study as computational.',
+    matches: (n) => !!n.computationalResearch,
   },
   {
     key: 'RX',

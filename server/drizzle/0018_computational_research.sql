@@ -1,0 +1,1 @@
+ALTER TABLE "nominations" ADD COLUMN "computational_research" boolean DEFAULT false NOT NULL;

@@ -25,10 +25,18 @@ describe('matchJournalTags', () => {
     ).toContain('JCRE')
   })
 
-  it('adds RC when open code is available', () => {
+  it('adds RC only when computational research is flagged', () => {
+    expect(
+      keys({
+        discipline: 'Other',
+        verificationType: 'replication',
+        availability: [],
+        computationalResearch: true,
+      }),
+    ).toEqual(['R2', 'RC'])
     expect(
       keys({ discipline: 'Other', verificationType: 'replication', availability: ['open_code'] }),
-    ).toEqual(['R2', 'RC'])
+    ).toEqual(['R2'])
   })
 
   it('adds RX only when experimental research is flagged', () => {
@@ -48,7 +56,12 @@ describe('matchJournalTags', () => {
 
   it('stacks every qualifying tag', () => {
     expect(
-      keys({ discipline: 'Economics', verificationType: 'both', availability: ['open_code'] }),
+      keys({
+        discipline: 'Economics',
+        verificationType: 'both',
+        availability: [],
+        computationalResearch: true,
+      }),
     ).toEqual(['R2', 'JRR', 'JCRE', 'RC'])
   })
 })

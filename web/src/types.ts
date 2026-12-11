@@ -128,6 +128,8 @@ export interface NominationSummary {
   replicationWorkshop: boolean
   // Nominator-set flag: the study is experimental research (gates the Rx tag).
   experimentalResearch: boolean
+  // Nominator-set flag: the study is computational research (gates the RC tag).
+  computationalResearch: boolean
   status: NominationStatus
   nominatorToken: string | null
   nominatorName: string | null
