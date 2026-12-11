@@ -27,6 +27,7 @@ async function seed() {
       email: u.email,
       emailVerified: true,
       role: u.role,
+      onboarded: true,
     })),
   )
 

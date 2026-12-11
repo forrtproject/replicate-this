@@ -16,8 +16,6 @@ interface Props {
   userPrediction: boolean | null
   /** The check is done: show the forecast as it stood, without voting. */
   closed?: boolean
-  /** Signed out: results only, no Yes/No buttons. */
-  readOnly?: boolean
 }
 
 /**
@@ -31,7 +29,6 @@ export function PredictionBar({
   predictNo,
   userPrediction,
   closed = false,
-  readOnly = false,
 }: Props) {
   const { data: session } = useSession()
   const navigate = useNavigate()
@@ -56,7 +53,7 @@ export function PredictionBar({
   useEffect(() => {
     if (!session) return
     const pending = takePendingAction('predict', nominationId, location.pathname)
-    if (!pending) return
+    if (!pending || closed) return
     const label = pending.value ? 'Yes' : 'No'
     savePrediction(pending.value)
       .then((res) =>
@@ -73,7 +70,7 @@ export function PredictionBar({
         ),
       )
       .catch(() => toast({ message: 'Your prediction couldn’t be saved. Please try again.' }))
-  }, [session, nominationId, location.pathname, savePrediction, toast])
+  }, [session, closed, nominationId, location.pathname, savePrediction, toast])
 
   function choose(value: boolean) {
     // Signed out: remember the answer, sign in, and record it on return.
@@ -103,7 +100,7 @@ export function PredictionBar({
   // answered; from the threshold on, the split as a bar with percentages.
   const split = !few && (
     <div className="mt-3">
-      <div className="flex h-2 overflow-hidden rounded-full bg-[#dcd8cc]" aria-hidden>
+      <div className="flex h-2 overflow-hidden rounded-full bg-input" aria-hidden>
         <div className="bg-brand" style={{ width: `${yesPct}%` }} />
       </div>
       <p className="mt-1.5 flex justify-between text-xs text-muted-foreground">
@@ -116,24 +113,27 @@ export function PredictionBar({
       </p>
     </div>
   )
-  const count = (
-    <>
-      <span className="data">{total}</span> {total === 1 ? 'prediction' : 'predictions'}
-    </>
-  )
 
-  if (closed || readOnly) {
+  if (closed) {
     return (
       <div>
         {split}
         <p className="mt-2 text-xs text-muted-foreground">
-          {total === 0
-            ? closed
-              ? 'No one made a prediction.'
-              : 'No predictions yet.'
-            : few
-              ? <>{count} so far, too few to show a split.</>
-              : count}
+          {total === 0 ? (
+            'No one made a prediction.'
+          ) : few ? (
+            consensus
+          ) : (
+            <>
+              <span className="data">{total}</span> predictions.
+            </>
+          )}
+          {mine !== null && (
+            <>
+              {' '}
+              You said <span className="font-medium text-ink">{mine ? 'yes' : 'no'}</span>.
+            </>
+          )}
         </p>
       </div>
     )

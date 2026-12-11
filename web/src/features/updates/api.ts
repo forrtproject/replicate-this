@@ -10,6 +10,15 @@ export interface ProgressUpdate {
   createdAt: string
 }
 
+/** Updates arrive oldest-first; the lead result is the latest article-linked update (or latest update). */
+export function pickResultUpdate(updates: ProgressUpdate[] | undefined): ProgressUpdate | undefined {
+  if (!updates || updates.length === 0) return undefined
+  for (let i = updates.length - 1; i >= 0; i--) {
+    if (updates[i].articleUrl) return updates[i]
+  }
+  return updates[updates.length - 1]
+}
+
 export function useUpdates(nominationId: string) {
   return useQuery({
     queryKey: ['updates', nominationId],

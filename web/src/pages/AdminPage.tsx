@@ -9,7 +9,6 @@ import {
 } from '@/features/admin/api'
 import { AdminPageHeader } from '@/features/admin/AdminTabs'
 import { VERIFICATION_CONFIG } from '@/features/nominations/verification'
-import { useNominations } from '@/features/nominations/api'
 import { ResearcherLink } from '@/features/profile/ResearcherLink'
 import { formatDate } from '@/lib/dates'
 import { AvailabilityTags } from '@/features/nominations/Availability'
@@ -72,10 +71,6 @@ function Row({ nomination: n, tab }: { nomination: AdminNomination; tab: 'pendin
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
-  // The queue's own payload carries only internal ids; the public list has the
-  // nominator's display name and profile token.
-  const { data: publicList } = useNominations()
-  const pub = publicList?.find((p) => p.id === n.id)
 
   return (
     <div className="p-5">
@@ -97,8 +92,8 @@ function Row({ nomination: n, tab }: { nomination: AdminNomination; tab: 'pendin
             <span>{disciplineLabel(n)}</span>
             <span>
               Nominated by{' '}
-              {pub ? (
-                <ResearcherLink name={pub.nominatorName} token={pub.nominatorToken} className="text-ink" />
+              {n.nominatorToken ? (
+                <ResearcherLink name={n.nominatorName} token={n.nominatorToken} className="text-ink" />
               ) : (
                 'a researcher'
               )}{' '}
@@ -135,7 +130,11 @@ function Row({ nomination: n, tab }: { nomination: AdminNomination; tab: 'pendin
         <div className="flex flex-shrink-0 flex-wrap gap-2">
           {tab === 'pending' ? (
             <>
-              <button onClick={() => approve.mutate(n.id)} className="btn-primary">
+              <button
+                onClick={() => approve.mutate(n.id)}
+                disabled={approve.isPending || reject.isPending}
+                className="btn-primary"
+              >
                 Approve
               </button>
               <button
@@ -143,6 +142,7 @@ function Row({ nomination: n, tab }: { nomination: AdminNomination; tab: 'pendin
                   setRejecting(true)
                   setError('')
                 }}
+                disabled={approve.isPending || reject.isPending}
                 className="btn-secondary text-destructive!"
               >
                 Reject

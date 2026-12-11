@@ -99,41 +99,42 @@ function EditForm({ nomination: n }: { nomination: NominationDetail }) {
       <h1 className="mt-5 font-display text-[2rem] font-semibold leading-tight">Edit nomination</h1>
       </PageBand>
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
-      <NominationGuidance editing>
-        <JournalPreview values={values} />
-      </NominationGuidance>
-      <div className="lg:order-1">
-      <div className="rounded-lg border border-line bg-card px-4 py-3">
-        <p className="font-display text-[1.0625rem] font-semibold leading-snug">{n.metadata.title || n.doi}</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          {formatReference(n.metadata)}
-          {n.doi ? `, doi.org/${n.doi}` : ''}
-        </p>
-      </div>
+        <div>
+          <div className="rounded-lg border border-line bg-card px-4 py-3">
+            <p className="font-display text-[1.0625rem] font-semibold leading-snug">{n.metadata.title || n.doi}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {formatReference(n.metadata)}
+              {n.doi ? `, doi.org/${n.doi}` : ''}
+            </p>
+          </div>
 
-      <p className="mb-6 mt-3 text-sm leading-relaxed text-muted-foreground">
-        The paper itself can’t be changed; if it’s the wrong one, nominate the right paper
-        instead.{' '}
-        {n.status === 'approved'
-          ? 'Saving sends the nomination back for review, so it shows as pending until a maintainer approves it again.'
-          : 'It is still waiting for review, so a maintainer will see your changes.'}
-      </p>
+          <p className="mb-6 mt-3 text-sm leading-relaxed text-muted-foreground">
+            The paper itself can’t be changed; if it’s the wrong one, nominate the right paper
+            instead.{' '}
+            {n.status === 'approved'
+              ? 'Saving sends the nomination back for review, so it shows as pending until a maintainer approves it again.'
+              : 'It is still waiting for review, so a maintainer will see your changes.'}
+          </p>
 
-      <form onSubmit={onSubmit} className="space-y-6">
-        <NominationFormFields values={values} onChange={setValues} />
+          <form onSubmit={onSubmit} className="space-y-6">
+            <NominationFormFields values={values} onChange={setValues} />
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <div className="flex items-center gap-4">
-          <button type="submit" disabled={update.isPending} className="btn-primary px-5 py-2.5">
-            {update.isPending ? 'Saving…' : n.status === 'approved' ? 'Save and send for review' : 'Save changes'}
-          </button>
-          <Link to={`/nominations/${n.id}`} className="text-sm text-muted-foreground hover:text-ink">
-            Cancel
-          </Link>
+            <div className="flex items-center gap-4">
+              <button type="submit" disabled={update.isPending} className="btn-primary px-5 py-2.5">
+                {update.isPending ? 'Saving…' : n.status === 'approved' ? 'Save and send for review' : 'Save changes'}
+              </button>
+              <Link to={`/nominations/${n.id}`} className="text-sm text-muted-foreground hover:text-ink">
+                Cancel
+              </Link>
+            </div>
+          </form>
         </div>
-      </form>
-      </div>
+
+        <NominationGuidance editing>
+          <JournalPreview values={values} />
+        </NominationGuidance>
       </div>
     </div>
   )

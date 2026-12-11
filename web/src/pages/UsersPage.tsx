@@ -3,6 +3,8 @@ import { useAdminUsers, useSetUserRole, type AdminUser } from '@/features/admin/
 import { AdminPageHeader } from '@/features/admin/AdminTabs'
 import { formatDate } from '@/lib/dates'
 import { researcherLabel } from '@/features/nominations/format'
+import { ContactLinks } from '@/features/profile/ContactLinks'
+import { ResearcherLink } from '@/features/profile/ResearcherLink'
 import { useSession } from '@/lib/auth-client'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -15,6 +17,7 @@ export function UsersPage() {
   const setRole = useSetUserRole()
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [confirmGrantId, setConfirmGrantId] = useState<string | null>(null)
   const q = query.trim().toLowerCase()
   const shown = (users ?? []).filter(
     (u) => !q || researcherLabel(u.name, u.token).toLowerCase().includes(q) || u.id.toLowerCase().startsWith(q.replace(/^#/, '')),
@@ -27,7 +30,10 @@ export function UsersPage() {
     setError('')
     setRole.mutate(
       { id: user.id, role },
-      { onError: (e) => setError(e instanceof ApiError ? e.message : 'Could not update role.') },
+      {
+        onSuccess: () => setConfirmGrantId(null),
+        onError: (e) => setError(e instanceof ApiError ? e.message : 'Could not update role.'),
+      },
     )
   }
 
@@ -68,14 +74,22 @@ export function UsersPage() {
             </tr>
           </thead>
           <tbody>
+            {!isLoading && shown.length === 0 && (
+              <tr className="border-t border-line">
+                <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                  {q ? `No researchers match “${query.trim()}”.` : 'No users yet.'}
+                </td>
+              </tr>
+            )}
             {shown.map((u) => {
               const isMe = u.id === myId
               const isAdmin = u.role === 'maintainer'
+              const confirming = confirmGrantId === u.id
               return (
                 <tr key={u.id} className="border-t border-line">
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="font-medium">{researcherLabel(u.name, u.token)}</span>
+                      <ResearcherLink name={u.name} token={u.token} className="font-medium text-ink" />
                       {u.providers.length > 0 && (
                         <span className="text-xs text-muted-foreground">
                           via {u.providers.join(', ')}
@@ -83,6 +97,11 @@ export function UsersPage() {
                       )}
                       {isMe && <span className="text-xs text-muted-foreground">(you)</span>}
                     </div>
+                    {Object.keys(u.links).length > 0 && (
+                      <div className="mt-0.5 text-xs">
+                        <ContactLinks links={u.links} />
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span className={cn(isAdmin ? 'font-medium text-brand-deep' : 'text-muted-foreground')}>
@@ -99,24 +118,39 @@ export function UsersPage() {
                     {u.contributions === 1 ? 'team' : 'teams'}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {isMe ? (
-                      null
-                    ) : isAdmin ? (
+                    {isMe ? null : isAdmin ? (
                       <button
                         onClick={() => change(u, 'user')}
-                        disabled={maintainers <= 1}
+                        disabled={maintainers <= 1 || setRole.isPending}
                         title={maintainers <= 1 ? 'Cannot remove the last maintainer' : undefined}
                         className="btn-secondary btn-sm text-destructive!"
                       >
                         Remove maintainer role
                       </button>
+                    ) : confirming ? (
+                      <div className="flex flex-col items-end gap-1.5">
+                        <p className="max-w-xs text-left text-xs text-muted-foreground">
+                          Can approve nominations, moderate comments and manage roles.
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => change(u, 'maintainer')}
+                            disabled={setRole.isPending}
+                            className="btn-primary btn-sm"
+                          >
+                            {setRole.isPending ? 'Saving…' : 'Confirm'}
+                          </button>
+                          <button
+                            onClick={() => setConfirmGrantId(null)}
+                            className="px-1.5 text-xs text-muted-foreground hover:text-ink"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
                     ) : (
                       <button
-                        onClick={() => {
-                          if (window.confirm(`Make ${researcherLabel(u.name, u.token)} a maintainer? They will be able to approve nominations and moderate comments.`)) {
-                            change(u, 'maintainer')
-                          }
-                        }}
+                        onClick={() => setConfirmGrantId(u.id)}
                         className="btn-secondary btn-sm"
                       >
                         Make maintainer

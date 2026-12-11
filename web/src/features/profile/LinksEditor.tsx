@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import { ApiError } from '@/lib/api'
 import { PROFILE_LINKS, type ProfileLinkKey, type ProfileLinks } from '@/types'
@@ -11,7 +11,13 @@ import { useUpdateLinks } from './api'
  * so the form stays short for people who only want the essentials. Handles are
  * fine — the server turns "@you.bsky.social" or a bare ORCID iD into a URL.
  */
-export function LinksEditor({ initial }: { initial: ProfileLinks }) {
+export function LinksEditor({
+  initial,
+  saveRef,
+}: {
+  initial: ProfileLinks
+  saveRef?: RefObject<(() => Promise<boolean>) | null>
+}) {
   const update = useUpdateLinks()
   const [links, setLinks] = useState<ProfileLinks>(initial)
   // Extra profiles shown as fields: the ones already filled in, plus any added.
@@ -38,24 +44,37 @@ export function LinksEditor({ initial }: { initial: ProfileLinks }) {
     set(key, '')
   }
 
-  function save() {
+  async function save(): Promise<boolean> {
     setError('')
     const cleaned: ProfileLinks = {}
     for (const { key } of PROFILE_LINKS) {
       const v = links[key]?.trim()
       if (v) cleaned[key] = v
     }
-    update.mutate(cleaned, {
+    try {
       // Show the canonical form the server stored (e.g. a full ORCID URL).
-      onSuccess: (res) => {
-        setLinks(res.links)
-        setBaseline(res.links)
-        setSaved(true)
-        setTimeout(() => setSaved(false), 1500)
-      },
-      onError: (e) => setError(e instanceof ApiError ? e.message : 'Could not save links.'),
-    })
+      const res = await update.mutateAsync(cleaned)
+      setLinks(res.links)
+      setBaseline(res.links)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 1500)
+      return true
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not save links.')
+      return false
+    }
   }
+
+  useEffect(() => {
+    if (!saveRef) return
+    saveRef.current = async () => {
+      if (!dirty) return true
+      return save()
+    }
+    return () => {
+      saveRef.current = null
+    }
+  })
 
   return (
     <div className="space-y-2.5">
@@ -111,17 +130,15 @@ export function LinksEditor({ initial }: { initial: ProfileLinks }) {
       <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
-          onClick={save}
+          onClick={() => void save()}
           disabled={update.isPending || !dirty}
           className="btn-primary"
         >
           {update.isPending ? 'Saving…' : 'Save links'}
         </button>
-        {saved && (
-          <span role="status" className="text-sm text-brand-deep">
-            Saved
-          </span>
-        )}
+        <span role="status" className="text-sm text-brand-deep">
+          {saved ? 'Saved' : ''}
+        </span>
       </div>
     </div>
   )

@@ -6,7 +6,7 @@ import { RichText } from '@/components/ui/RichText'
 import { ApiError } from '@/lib/api'
 import type { NominationDetail } from '@/types'
 import { formatWhen } from '@/lib/dates'
-import { useUpdates, usePostUpdate } from './api'
+import { useUpdates, usePostUpdate, pickResultUpdate } from './api'
 
 /**
  * Public timeline of progress updates plus a post form for the replication
@@ -27,8 +27,8 @@ export function UpdatesSection({
   const post = usePostUpdate(n.id)
 
   const canPost = n.viewerIsNominator || n.userContributed || isMaintainer
-  // Same choice as the result block on the page: the update that links the write-up.
-  const resultId = (updates?.find((u) => u.articleUrl) ?? updates?.[0])?.id
+  // Same choice as the result block on the page: the latest update linking the write-up.
+  const resultId = pickResultUpdate(updates)?.id
 
   const [showForm, setShowForm] = useState(false)
   const [content, setContent] = useState('')
@@ -67,8 +67,11 @@ export function UpdatesSection({
       </p>
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading updates…</p>}
-      {shown && shown.length === 0 && (
+      {shown && shown.length === 0 && !(resultShownAbove && resultId) && (
         <p className="text-sm text-muted-foreground">No updates yet. Post one when there’s news.</p>
+      )}
+      {shown && shown.length === 0 && resultShownAbove && resultId && (
+        <p className="text-sm text-muted-foreground">No further updates yet. Post one when there’s news.</p>
       )}
 
       <ol className="space-y-5 border-l-2 border-line pl-5">

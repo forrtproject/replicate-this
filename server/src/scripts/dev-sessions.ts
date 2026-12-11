@@ -12,20 +12,20 @@
 import { randomBytes, createHmac } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { db, schema, pool } from '@/db'
+import { config } from '@/lib/env'
 
-if (process.env.NODE_ENV === 'production') {
+if (config.isProd) {
   console.error('dev-sessions is a development tool and will not run in production.')
   process.exit(1)
 }
 
-const secret = process.env.BETTER_AUTH_SECRET
-if (!secret) throw new Error('BETTER_AUTH_SECRET is not set')
+const secret = config.betterAuthSecret
 
 const NEWCOMER_ID = 'dev_newcomer_0001'
 
 // Same format as better-call's signCookieValue: `${token}.${base64(hmac)}`, URI-encoded.
 function sign(token: string) {
-  const sig = createHmac('sha256', secret!).update(token).digest('base64')
+  const sig = createHmac('sha256', secret).update(token).digest('base64')
   return encodeURIComponent(`${token}.${sig}`)
 }
 

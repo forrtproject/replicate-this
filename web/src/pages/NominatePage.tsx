@@ -194,12 +194,7 @@ export function NominatePage() {
       </PageBand>
 
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
-      {/* Read before writing: on wide screens the guidance sits beside the form. */}
-      <NominationGuidance>
-        <JournalPreview values={values} />
-      </NominationGuidance>
-
-      <form onSubmit={onSubmit} className="space-y-6 lg:order-1">
+        <form onSubmit={onSubmit} className="space-y-6">
         {restored && (
           <p className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-muted/40 px-3 py-2 text-sm">
             <span>We restored the nomination you were writing in this tab.</span>
@@ -329,11 +324,15 @@ export function NominatePage() {
         <button
           type="submit"
           disabled={submit.isPending}
-          className="rounded-md bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep"
+          className="btn-primary px-5 py-2.5"
         >
           {submit.isPending ? 'Submitting…' : 'Submit nomination'}
         </button>
-      </form>
+        </form>
+
+        <NominationGuidance>
+          <JournalPreview values={values} />
+        </NominationGuidance>
       </div>
     </div>
   )

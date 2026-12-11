@@ -17,7 +17,7 @@ interface EnabledProviders {
 }
 
 export function SignInPage() {
-  usePageTitle('Sign in or register')
+  usePageTitle('Sign in')
   const [params] = useSearchParams()
   // Absolute URL on the web origin: Better Auth runs on another origin, so a
   // relative path would otherwise resolve against the auth server. React Router
@@ -108,9 +108,9 @@ export function SignInPage() {
 
 
       <p className="mt-8 border-t border-line pt-5 text-sm leading-relaxed text-muted-foreground">
-        Your display name starts as the name from your provider; you can change it or
-        pick a pseudonym in your profile. Your email is used only for the notifications
-        you choose.
+        If your provider shares a usable name, your display name starts with it; otherwise we
+        generate a pseudonym. You can change it in your profile. Your email is used only for
+        the notifications you choose.
       </p>
       </div>
     </div>

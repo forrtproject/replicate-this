@@ -37,7 +37,7 @@ export function ContributionPanel({ nomination: n }: { nomination: NominationDet
 
   // Roster of the study team, shown once the study is in progress.
   const showRoster = n.status === 'in_progress' || n.contributions > 0
-  const { data: team } = useContributors(n.id, showRoster)
+  const { data: team, isLoading: loadingTeam, isError: teamError } = useContributors(n.id, showRoster)
   const contributors = team?.contributors
   const viewerOnTeam = team?.viewerOnTeam ?? false
   const shareEmail = useShareEmail(n.id)
@@ -64,7 +64,11 @@ export function ContributionPanel({ nomination: n }: { nomination: NominationDet
       </h2>
 
       {/* Study team roster */}
-      {showRoster && contributors && contributors.length > 0 ? (
+      {showRoster && loadingTeam ? (
+        <p className="mt-2 text-sm text-muted-foreground">Loading team…</p>
+      ) : showRoster && teamError ? (
+        <p className="mt-2 text-sm text-muted-foreground">Could not load the team right now.</p>
+      ) : showRoster && contributors && contributors.length > 0 ? (
         <ul className="mt-3 space-y-3">
           {contributors.map((ct) => (
             <li key={ct.token} className="flex gap-2.5 text-sm">
@@ -118,8 +122,8 @@ export function ContributionPanel({ nomination: n }: { nomination: NominationDet
         </div>
       )}
 
-      {/* Joining */}
-      {!done && (
+      {/* Joining — hidden once a study is done, except Leave for existing members. */}
+      {(!done || (session && n.userContributed)) && (
         <div className="mt-4 border-t border-line pt-4">
           {!session ? (
             <>
@@ -139,7 +143,8 @@ export function ContributionPanel({ nomination: n }: { nomination: NominationDet
               </span>
               <button
                 onClick={() => withdraw.mutate()}
-                className="text-xs text-muted-foreground underline hover:text-destructive"
+                disabled={withdraw.isPending}
+                className="text-xs text-muted-foreground underline hover:text-destructive disabled:opacity-60"
               >
                 Leave
               </button>
@@ -178,7 +183,7 @@ export function ContributionPanel({ nomination: n }: { nomination: NominationDet
           ) : (
             <>
               <button
-                onClick={() => (session ? setShowForm(true) : requireLogin())}
+                onClick={() => setShowForm(true)}
                 // Before review, approving is the page's main action, not joining.
                 className={`w-full ${n.status === 'pending' ? 'btn-secondary' : 'btn-primary'}`}
               >

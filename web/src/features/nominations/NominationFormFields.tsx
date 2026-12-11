@@ -5,7 +5,7 @@ import {
   type AvailabilityKey,
   type VerificationType,
 } from '@/types'
-import { matchJournalTags } from './journal-tags'
+import { JournalList } from './JournalList'
 
 /** The nomination fields shared by the submit and edit forms. */
 export interface NominationFormValues {
@@ -88,7 +88,7 @@ export function NominationFormFields({
               [
                 'reproduction',
                 'Reproduction',
-                'Re-run the original analysis on the original data or code, and test whether the results are robust.',
+                'Re-run the original analysis on the original data or code (including computational and simulation studies), and/or vary it to check whether the results are robust.',
               ],
               ['both', 'Either, or not sure', 'Leave it to the team that takes it on.'],
             ] as const
@@ -280,13 +280,7 @@ export function JournalPreview({ values }: { values: NominationFormValues }) {
         <p className="mt-2 text-muted-foreground">Choose a discipline to see the list.</p>
       ) : (
         <>
-          <ul className="mt-2 space-y-1 text-ink/85">
-            {matchJournalTags(values).map((j) => (
-              <li key={j.key} title={j.hint}>
-                {j.name}
-              </li>
-            ))}
-          </ul>
+          <JournalList nomination={values} className="mt-2 space-y-1 text-ink/85" />
           <p className="mt-2 text-xs text-muted-foreground">Updates as you fill in the form.</p>
         </>
       )}

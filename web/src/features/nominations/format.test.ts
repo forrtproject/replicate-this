@@ -32,4 +32,15 @@ describe('formatReference', () => {
       }),
     ).toBe('Carney, D. et al. (2010). Psychological Science')
   })
+
+  it('avoids a double period when there is no year and authors end with a period', () => {
+    expect(
+      formatReference({
+        title: 'T',
+        authors: ['Carney, D.'],
+        journal: 'Psychological Science',
+        publication_date: '',
+      }),
+    ).toBe('Carney, D. Psychological Science')
+  })
 })

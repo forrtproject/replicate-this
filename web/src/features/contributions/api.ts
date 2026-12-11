@@ -1,13 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { nominationKeys } from '@/features/nominations/api'
-import type { NominationDetail, NominationSummary } from '@/types'
+import type { NominationDetail, NominationMetadata, NominationStatus } from '@/types'
 
 interface MyContribution {
   nominationId: string
   message: string
   createdAt: string
-  nomination: NominationSummary
+  nomination: {
+    id: string
+    doi: string | null
+    metadata: NominationMetadata
+    status: NominationStatus
+    upvotes: number
+    contributions: number
+    createdAt: string
+  }
 }
 
 export interface Contributor {

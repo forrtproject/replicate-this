@@ -25,7 +25,7 @@ export function NominationCard({
   return (
     // min-w-0 lets the row shrink to a phone's width instead of growing to fit
     // its longest unbreakable line.
-    <article className="group relative flex min-w-0 gap-4 px-4 py-4 transition-colors hover:bg-[#f6f5ef] sm:gap-5 sm:px-5">
+    <article className="group relative flex min-w-0 gap-4 px-4 py-4 transition-colors hover:bg-row-hover sm:gap-5 sm:px-5">
       <div className="relative z-10 pt-0.5">
         <VoteButton
           nominationId={n.id}

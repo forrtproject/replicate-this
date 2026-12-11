@@ -5,16 +5,17 @@
  * maintainer, for visual review.
  *
  * Prerequisites (see docs/SYSTEM.md § 8 for the local stack):
- *   1. API and web dev servers running (`npm run dev` in server/ and web/).
- *   2. Demo data: in server/, `npm run db:seed && npm run db:demo &&
+ *   1. Playwright browser installed (`npx playwright install chromium` in web/).
+ *   2. API and web dev servers running (`npm run dev` in server/ and web/).
+ *   3. Demo data: in server/, `npm run db:seed && npm run db:demo &&
  *      npx tsx src/db/demo-activity.ts` (replaces placeholder papers, staggers dates).
- *   3. Sessions: in server/, `npx tsx src/scripts/dev-sessions.ts > sessions.json`
- *      (any path; pass it with --sessions).
+ *   4. Sessions: in server/, `npx tsx src/scripts/dev-sessions.ts > /tmp/rt-sessions.json`
+ *      (any path outside the repo; pass it with --sessions).
  *
  * Usage (from web/):
- *   node scripts/screenshots.mjs --sessions ../server/sessions.json --out shots/desktop
+ *   node scripts/screenshots.mjs --sessions /tmp/rt-sessions.json --out shots/desktop
  *   node scripts/screenshots.mjs --sessions … --out shots/phone --width 390 --height 844
- *   node scripts/screenshots.mjs --sessions … --only registry,nomination-approved
+ *   node scripts/screenshots.mjs --sessions … --only registry,nomination-approved-owner
  *
  * Options: --base (default http://localhost:5173/replicate-this), --api
  * (default http://localhost:8787), --width
@@ -33,8 +34,12 @@ const args = Object.fromEntries(
 )
 const base = (args.base ?? 'http://localhost:5173/replicate-this').replace(/\/$/, '')
 const out = args.out ?? 'shots'
+if (args.width === true) throw new Error('--width needs a numeric value')
+if (args.height === true) throw new Error('--height needs a numeric value')
 const width = Number(args.width ?? 1440)
 const height = Number(args.height ?? 900)
+if (!Number.isFinite(width) || width <= 0) throw new Error(`Invalid --width: ${args.width}`)
+if (!Number.isFinite(height) || height <= 0) throw new Error(`Invalid --height: ${args.height}`)
 const only = args.only ? String(args.only).split(',') : null
 if (!args.sessions) {
   console.error('--sessions <file> is required (output of server/src/scripts/dev-sessions.ts)')
@@ -44,7 +49,10 @@ const sessions = JSON.parse(readFileSync(args.sessions, 'utf8'))
 
 const api = (args.api ?? 'http://localhost:8787').replace(/\/$/, '')
 const nominations = await fetch(`${api}/api/nominations`)
-  .then((r) => r.json())
+  .then((r) => {
+    if (!r.ok) throw new Error(`GET ${api}/api/nominations failed: HTTP ${r.status}. Is the API running?`)
+    return r.json()
+  })
   .then((d) => d.nominations)
 const byTitle = (prefix) => {
   const n = nominations.find((x) => x.metadata?.title?.startsWith(prefix))

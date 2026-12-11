@@ -11,7 +11,7 @@ export function NominationGuidance({
 }) {
   if (editing) {
     return (
-      <aside className="lg:order-2">
+      <aside>
         <div className="lg:sticky lg:top-20">
         <div className="rounded-lg border border-band-line bg-band p-5 text-sm leading-relaxed">
           <h2 className="label">When editing</h2>
@@ -20,7 +20,7 @@ export function NominationGuidance({
             <li>Add links to data, code or materials as they become available.</li>
             <li>Comments and votes stay with the nomination when you save.</li>
           </ul>
-          <p className="mt-4 flex gap-4 border-t border-line pt-3">
+          <p className="mt-4 flex gap-4 border-t border-band-line pt-3">
             <Link to="/guidelines" target="_blank" className="font-medium text-brand-deep hover:underline">
               Full guidelines
             </Link>
@@ -35,7 +35,7 @@ export function NominationGuidance({
     )
   }
   return (
-    <aside className="lg:order-2">
+    <aside>
       <div className="lg:sticky lg:top-20">
       <div className="rounded-lg border border-band-line bg-band p-5 text-sm leading-relaxed">
         <h2 className="label">A good nomination</h2>
@@ -55,7 +55,7 @@ export function NominationGuidance({
           </Link>{' '}
           first: if the study is listed, upvote it instead.
         </p>
-        <p className="mt-4 flex gap-4 border-t border-line pt-3">
+        <p className="mt-4 flex gap-4 border-t border-band-line pt-3">
           <Link to="/guidelines" target="_blank" className="font-medium text-brand-deep hover:underline">
             Full guidelines
           </Link>

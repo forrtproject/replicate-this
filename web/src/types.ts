@@ -45,7 +45,7 @@ export interface ProfileLinkOption {
 
 /** Display order everywhere: ORCID and website first, then the extra profiles. */
 export const PROFILE_LINKS: ProfileLinkOption[] = [
-  { key: 'orcid', label: 'ORCID iD', placeholder: '0000-0000-0000-0000', primary: true },
+  { key: 'orcid', label: 'ORCID iD', placeholder: '0000-0002-1825-0097', primary: true },
   { key: 'website', label: 'Website', placeholder: 'https://example.org', primary: true },
   { key: 'bluesky', label: 'Bluesky', placeholder: '@you.bsky.social' },
   { key: 'mastodon', label: 'Mastodon', placeholder: '@you@fediscience.org' },
@@ -77,7 +77,7 @@ export const EMAIL_PREF_OPTIONS: {
   },
   {
     key: 'watched',
-    label: 'Subscribed studies',
+    label: 'Followed studies',
     hint: 'Comments, progress updates, new team members and status changes on studies you follow',
   },
   {

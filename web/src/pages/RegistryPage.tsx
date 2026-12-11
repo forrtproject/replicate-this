@@ -44,7 +44,7 @@ const STATUSES: NominationStatus[] = ['pending', 'approved', 'in_progress', 'com
 
 export function RegistryPage() {
   usePageTitle('Nominations')
-  const { data: session } = useSession()
+  const { data: session, isPending: sessionPending } = useSession()
   const { data: nominations, isLoading, isError, error } = useNominations()
   // Search, filters and sort live in the URL, so they survive opening a
   // nomination and coming back, and a filtered view can be shared as a link.
@@ -95,8 +95,8 @@ export function RegistryPage() {
   const announced = useDebounced(isLoading ? '' : resultText, 600)
 
   // The introduction is for first-time, signed-out visitors browsing the whole
-  // list. Signed in, or mid-search, the results come first.
-  const showIntro = !session && !filtering
+  // list. Signed in, loading the session, or mid-search, the results come first.
+  const showIntro = !sessionPending && !session && !filtering
 
   return (
     <div>
@@ -259,18 +259,26 @@ export function RegistryPage() {
         {!isLoading && !isError && filtered.length === 0 && (
           <div className="border-t border-line pt-8">
             <h2 className="section-title">
-              {query ? `No nominations match “${query}”` : 'No nominations match these filters'}
+              {!filtering
+                ? 'No nominations yet'
+                : query
+                  ? `No nominations match “${query}”`
+                  : 'No nominations match these filters'}
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              {query
-                ? 'Try fewer words, an author’s surname or the DOI. If the paper isn’t listed yet, you can nominate it.'
-                : 'Try a different status or discipline.'}
+              {!filtering
+                ? 'Be the first to suggest a published finding that deserves a second look.'
+                : query
+                  ? 'Try fewer words, an author’s surname or the DOI. If the paper isn’t listed yet, you can nominate it.'
+                  : 'Try a different status, discipline or journal.'}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button onClick={clearFilters} className="btn-secondary">
-                Clear search and filters
-              </button>
-              {query && (
+              {filtering && (
+                <button onClick={clearFilters} className="btn-secondary">
+                  Clear search and filters
+                </button>
+              )}
+              {(query || !filtering) && (
                 <Link to="/nominate" className="btn-primary">
                   Nominate a study
                 </Link>

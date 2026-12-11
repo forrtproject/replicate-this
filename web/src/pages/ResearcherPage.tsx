@@ -130,7 +130,7 @@ export function ResearcherPage() {
               <li key={c.id}>
                 <Link
                   to={`/nominations/${c.id}`}
-                  className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-[#f6f5ef]"
+                  className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-row-hover"
                 >
                   <span className="truncate font-display text-[1.0625rem] font-semibold">{c.title || c.doi}</span>
                   <StatusBadge status={c.status} className="shrink-0" />

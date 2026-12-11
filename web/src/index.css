@@ -48,6 +48,7 @@
   --color-on-deep-label: #a9c8dc;
   --color-amber: #b4531a;
   --color-line: #e5e2d9;
+  --color-row-hover: #f6f5ef;
   /* Colour blocks: a pale blue band behind every page header, deep blue for
      the visitor hero, finished-study results and the footer. */
   --color-band: #e3eef5;
@@ -57,7 +58,7 @@
   --radius: 0.5rem;
 
   /* Source Sans 3 runs smaller than most UI faces, so the small steps sit a
-     pixel above Tailwind's: 14px is the smallest text (timestamps, helper lines). */
+     pixel above Tailwind's: 14px is the smallest body/helper size (timestamps, helper lines). */
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.25rem;
   --text-sm: 0.9375rem;
@@ -103,26 +104,120 @@ body {
   }
 }
 
-/* A disabled primary button reads as unavailable (neutral grey), never as a
-   faded version of the active one. */
-button.bg-brand:disabled {
-  background-color: var(--color-card);
-  color: var(--color-muted-foreground);
-  opacity: 0.7;
-  box-shadow: inset 0 0 0 1px var(--color-input);
-}
+/* Component classes live in @layer components so Tailwind utilities
+   (hidden, px-*, text-destructive, etc.) override them at call sites. */
+@layer components {
+  /* A disabled primary button reads as unavailable (neutral grey), never as a
+     faded version of the active one. */
+  button.bg-brand:disabled {
+    background-color: var(--color-card);
+    color: var(--color-muted-foreground);
+    opacity: 0.7;
+    box-shadow: inset 0 0 0 1px var(--color-input);
+  }
 
-/* Inline metadata ("In progress / Replication / Psychology"): one separator everywhere. */
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 0.25rem;
-}
-.meta > * + *::before {
-  content: '/';
-  margin: 0 0.5rem;
-  color: var(--color-input);
+  /* Inline metadata ("In progress / Replication / Psychology"): one separator everywhere. */
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0.25rem;
+  }
+  .meta > * + *::before {
+    content: '/';
+    margin: 0 0.5rem;
+    color: var(--color-input);
+  }
+
+  /* Section heading inside a page: one style everywhere. */
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    color: var(--color-ink);
+  }
+
+  /* Label for a small group of facts or controls (sentence case, not caps). */
+  .label {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  /* Buttons: one primary, one secondary, one quiet text style everywhere. */
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: var(--radius);
+    padding: 0.4375rem 0.875rem;
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .btn-primary {
+    background: var(--color-brand);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-brand-deep);
+  }
+  .btn-primary:disabled {
+    background: var(--color-card);
+    color: var(--color-muted-foreground);
+    box-shadow: inset 0 0 0 1px var(--color-input);
+    opacity: 0.7;
+  }
+  .btn-secondary {
+    border: 1px solid var(--color-input);
+    background: var(--color-card);
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-brand);
+  }
+  .btn-secondary:disabled {
+    opacity: 0.55;
+  }
+  .btn-sm {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.875rem;
+  }
+
+  /* Shared form control */
+  .input {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-input);
+    /* background-color, not the shorthand, so selects keep their chevron. */
+    background-color: var(--color-card);
+    padding: 0.5rem 0.625rem;
+    /* 16px on phones: iOS Safari zooms into any field set smaller when tapped. */
+    font-size: 1rem;
+    color: var(--color-ink);
+  }
+  @media (min-width: 640px) {
+    .input {
+      font-size: 0.9375rem;
+    }
+  }
+  .input:focus {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 1px;
+  }
+
+  /* Figures that line up (tallies, counts) */
+  .data {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* Native controls in the site's colours. */
@@ -145,96 +240,6 @@ h2,
 h3 {
   font-family: var(--font-display);
   letter-spacing: -0.01em;
-}
-
-/* Section heading inside a page: one style everywhere. */
-.section-title {
-  font-family: var(--font-display);
-  font-size: 1.3125rem;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.005em;
-  color: var(--color-ink);
-}
-
-/* Label for a small group of facts or controls (sentence case, not caps). */
-.label {
-  font-family: var(--font-sans);
-  letter-spacing: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-ink);
-}
-
-/* Buttons: one primary, one secondary, one quiet text style everywhere. */
-.btn-primary,
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  border-radius: var(--radius);
-  padding: 0.4375rem 0.875rem;
-  font-size: 0.9375rem;
-  line-height: 1.25rem;
-  font-weight: 600;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-.btn-primary {
-  background: var(--color-brand);
-  color: #fff;
-}
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-brand-deep);
-}
-.btn-primary:disabled {
-  background: var(--color-card);
-  color: var(--color-muted-foreground);
-  box-shadow: inset 0 0 0 1px var(--color-input);
-  opacity: 0.7;
-}
-.btn-secondary {
-  border: 1px solid var(--color-input);
-  background: var(--color-card);
-  color: var(--color-ink);
-  font-weight: 500;
-}
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--color-brand);
-}
-.btn-secondary:disabled {
-  opacity: 0.55;
-}
-.btn-sm {
-  padding: 0.25rem 0.625rem;
-  font-size: 0.875rem;
-}
-
-/* Shared form control */
-.input {
-  width: 100%;
-  border-radius: var(--radius);
-  border: 1px solid var(--color-input);
-  /* background-color, not the shorthand, so selects keep their chevron. */
-  background-color: var(--color-card);
-  padding: 0.5rem 0.625rem;
-  /* 16px on phones: iOS Safari zooms into any field set smaller when tapped. */
-  font-size: 1rem;
-  color: var(--color-ink);
-}
-@media (min-width: 640px) {
-  .input {
-    font-size: 0.9375rem;
-  }
-}
-.input:focus {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 1px;
-}
-
-/* Figures that line up (tallies, counts) */
-.data {
-  font-variant-numeric: tabular-nums;
 }
 
 /* Rendered markdown (guidelines, code of conduct) */

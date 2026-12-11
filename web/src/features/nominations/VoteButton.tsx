@@ -13,13 +13,13 @@ interface Props {
   nominationId: string
   upvotes: number
   userUpvoted: boolean
-  /** Words the action for the requested check ("replicated" / "reproduced"). */
+  /** Used to look up shared upvote copy from `APPROACH_COPY`. */
   verificationType: VerificationType
   /** 'tile' is the square counter used on registry cards; 'wide' is a full-width CTA. */
   variant?: 'tile' | 'wide'
 }
 
-/** "I want this replicated / reproduced." Upvote-only toggle, optimistic. */
+/** "I want this checked." Upvote-only toggle, optimistic. */
 export function VoteButton({
   nominationId,
   upvotes,

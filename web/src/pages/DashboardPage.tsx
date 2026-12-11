@@ -15,7 +15,7 @@ import {
 import { StatusBadge } from '@/features/nominations/StatusBadge'
 import { VERIFICATION_CONFIG } from '@/features/nominations/verification'
 import { formatDate, formatWhen } from '@/lib/dates'
-import type { NominationSummary, NominationStatus } from '@/types'
+import type { NominationStatus } from '@/types'
 import { usePageTitle } from '@/lib/page-title'
 import { PageBand } from '@/components/layout/PageBand'
 
@@ -25,6 +25,7 @@ interface MyNomination {
   metadata: { title: string }
   discipline: string
   status: NominationStatus
+  upvotes: number
   createdAt: string
 }
 
@@ -47,7 +48,6 @@ export function DashboardPage() {
   const { data: all } = useNominations()
   const titles = new Map((all ?? []).map((n) => [n.id, n.metadata.title || n.doi || 'Untitled']))
   for (const n of nominations.data ?? []) titles.set(n.id, n.metadata?.title || n.doi || 'Untitled')
-  const interest = new Map((all ?? []).map((n) => [n.id, n.upvotes]))
 
   const isNew =
     nominations.data?.length === 0 && contributions.data?.length === 0
@@ -86,16 +86,18 @@ export function DashboardPage() {
                 </button>
               )}
             </div>
-            {notifications.data?.notifications.length === 0 ? (
+            {notifications.isLoading ? (
+              <Empty>Loading notifications…</Empty>
+            ) : !notifications.data || notifications.data.notifications.length === 0 ? (
               <Empty>Nothing new. You’ll hear here when someone joins, comments or reviews your nominations.</Empty>
             ) : (
               <ul className="divide-y divide-line rounded-lg border border-line bg-card">
-                {notifications.data?.notifications.slice(0, 10).map((n) => {
+                {notifications.data.notifications.slice(0, 10).map((n) => {
                   const href = notificationHref(n)
                   const id = typeof n.data.nominationId === 'string' ? n.data.nominationId : null
                   const study = id ? titles.get(id) : null
                   const className =
-                    'flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-[#f6f5ef]'
+                    'flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-row-hover'
                   const markIfUnread = () => {
                     if (!n.readAt) markOneRead.mutate(n.id)
                   }
@@ -140,7 +142,9 @@ export function DashboardPage() {
             <h2 id="mine" className="section-title mb-3">
               Your nominations
             </h2>
-            {nominations.data?.length === 0 ? (
+            {nominations.isLoading ? (
+              <Empty>Loading your nominations…</Empty>
+            ) : !nominations.data || nominations.data.length === 0 ? (
               <Empty>
                 You haven’t nominated anything yet.{' '}
                 <Link to="/nominate" className="font-medium text-brand-deep underline">
@@ -149,14 +153,12 @@ export function DashboardPage() {
               </Empty>
             ) : (
               <StudyList
-                items={(nominations.data ?? []).map((n) => ({
+                items={nominations.data.map((n) => ({
                   id: n.id,
                   title: n.metadata?.title || n.doi || 'Untitled',
                   status: n.status,
                   note: [
-                    ...(interest.has(n.id)
-                      ? [`${interest.get(n.id)} ${interest.get(n.id) === 1 ? 'upvote' : 'upvotes'}`]
-                      : []),
+                    `${n.upvotes} ${n.upvotes === 1 ? 'upvote' : 'upvotes'}`,
                     `Nominated ${formatDate(n.createdAt)}`,
                   ],
                 }))}
@@ -168,12 +170,14 @@ export function DashboardPage() {
             <h2 id="teams" className="section-title mb-3">
               Your study teams
             </h2>
-            {contributions.data?.length === 0 ? (
+            {contributions.isLoading ? (
+              <Empty>Loading your study teams…</Empty>
+            ) : !contributions.data || contributions.data.length === 0 ? (
               <Empty>Studies whose team you join appear here. You haven’t joined one yet; open studies are listed alongside.</Empty>
             ) : (
               <StudyList
-                items={(contributions.data ?? []).map((c) => {
-                  const n = c.nomination as NominationSummary
+                items={contributions.data.map((c) => {
+                  const n = c.nomination
                   return {
                     id: n.id,
                     title: n.metadata?.title || n.doi || 'Untitled',
@@ -189,7 +193,7 @@ export function DashboardPage() {
           </section>
         </div>
 
-        <aside className="self-start rounded-lg border border-band-line bg-band p-5">
+        <aside className="self-start">
           {contributions.data && <LookingForContributors />}
         </aside>
       </div>
@@ -208,7 +212,7 @@ function StudyList({
         <li key={n.id}>
           <Link
             to={`/nominations/${n.id}`}
-            className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[#f6f5ef]"
+            className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-row-hover"
           >
             <span className="min-w-0 flex-1">
             <span className="block font-display text-[1.0625rem] font-semibold leading-snug text-ink">
@@ -286,7 +290,10 @@ function LookingForContributors() {
 
   if (!all) return null
   return (
-    <section aria-labelledby="open-studies">
+    <section
+      aria-labelledby="open-studies"
+      className="rounded-lg border border-band-line bg-band p-5"
+    >
       <h2 id="open-studies" className="section-title">
         Looking for contributors
       </h2>
@@ -305,7 +312,7 @@ function LookingForContributors() {
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-card">
           {suggestions.map((n) => (
             <li key={n.id}>
-              <Link to={`/nominations/${n.id}`} className="group block px-4 py-3 hover:bg-[#f6f5ef]">
+              <Link to={`/nominations/${n.id}`} className="group block px-4 py-3 hover:bg-row-hover">
                 <span className="block font-display text-[0.9875rem] font-semibold leading-snug text-ink">
                   {n.metadata.title || n.doi}
                 </span>

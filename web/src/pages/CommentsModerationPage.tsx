@@ -68,7 +68,7 @@ function Row({ comment: c }: { comment: AdminComment }) {
   const hide = useHideComment()
   return (
     <div
-      className={`p-5 ${c.hidden ? 'opacity-75' : ''}`}
+      className={`p-5 ${c.hidden ? 'bg-muted/50' : ''}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">

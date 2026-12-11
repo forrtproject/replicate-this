@@ -2,13 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, Check } from 'lucide-react'
 import { useSession, signOut } from '@/lib/auth-client'
-import { useProfile, useUpdateEmailPrefs, useDeleteAccount } from '@/features/profile/api'
+import { useProfile, useDeleteAccount } from '@/features/profile/api'
 import { AvatarEditor } from '@/features/profile/AvatarEditor'
 import { DisplayNameEditor, DISPLAY_NAME_HINT } from '@/features/profile/DisplayNameEditor'
+import { EmailPrefsEditor } from '@/features/profile/EmailPrefsEditor'
 import { LinksEditor } from '@/features/profile/LinksEditor'
-import { ApiError } from '@/lib/api'
-import { isValidEmail } from '@/lib/utils'
-import { EMAIL_PREF_OPTIONS, type EmailPrefs } from '@/types'
 import { usePageTitle } from '@/lib/page-title'
 import { PageBand } from '@/components/layout/PageBand'
 
@@ -158,102 +156,6 @@ function EmailNotificationsCard({ isMaintainer }: { isMaintainer: boolean }) {
         />
       )}
     </Card>
-  )
-}
-
-function EmailPrefsEditor({
-  initialEmail,
-  initialPrefs,
-  isMaintainer,
-}: {
-  initialEmail: string
-  initialPrefs: EmailPrefs
-  isMaintainer: boolean
-}) {
-  const update = useUpdateEmailPrefs()
-  const [email, setEmail] = useState(initialEmail)
-  const [prefs, setPrefs] = useState<EmailPrefs>(initialPrefs)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState('')
-
-  const options = EMAIL_PREF_OPTIONS.filter((o) => !o.maintainerOnly || isMaintainer)
-  const emailValid = isValidEmail(email)
-  const dirty =
-    email !== initialEmail || options.some((o) => (prefs[o.key] === true) !== (initialPrefs[o.key] === true))
-
-  function save() {
-    setError('')
-    update.mutate(
-      { email: email.trim(), prefs },
-      {
-        onSuccess: () => {
-          setSaved(true)
-          setTimeout(() => setSaved(false), 1500)
-        },
-        onError: (e) =>
-          setError(e instanceof ApiError ? e.message : 'Could not save your email settings.'),
-      },
-    )
-  }
-
-  return (
-    <div className="space-y-3">
-      <label className="block text-sm">
-        <span className="mb-1 block font-medium">Send emails to</span>
-        <input
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@university.edu"
-          className="input max-w-80"
-        />
-      </label>
-
-      {!emailValid ? (
-        <p className="text-sm text-muted-foreground">
-          Email notifications are off. Add an address to choose what to receive.
-        </p>
-      ) : (
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Email me about</legend>
-        <div className="space-y-2.5">
-          {options.map((o) => (
-            <label key={o.key} className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={prefs[o.key] === true}
-                onChange={(e) => setPrefs((p) => ({ ...p, [o.key]: e.target.checked }))}
-                className="mt-1 accent-[var(--color-brand)]"
-              />
-              <span>
-                {o.label}
-                <span className="block text-xs text-muted-foreground">{o.hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      )}
-
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <div className="flex items-center gap-3 pt-1">
-        <button
-          onClick={save}
-          disabled={update.isPending || !emailValid || !dirty}
-          title={emailValid ? undefined : 'Enter a valid email address first.'}
-          className="btn-primary"
-        >
-          {update.isPending ? 'Saving…' : 'Save email settings'}
-        </button>
-        {saved && (
-          <span role="status" className="text-sm text-brand-deep">
-            Saved
-          </span>
-        )}
-      </div>
-    </div>
   )
 }
 

@@ -4,6 +4,7 @@ import { EyeOff, Eye, ThumbsUp, Flag } from 'lucide-react'
 import { useSession } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 import { researcherLabel } from '@/features/nominations/format'
+import { ContactLinks } from '@/features/profile/ContactLinks'
 import { ResearcherLink } from '@/features/profile/ResearcherLink'
 import { useHideComment } from '@/features/admin/api'
 import { RichText } from '@/components/ui/RichText'
@@ -124,15 +125,27 @@ export function CommentsSection({
             className="input"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <button
-              onClick={submit}
-              disabled={post.isPending || content.trim().length < 2}
-              className="btn-primary"
-            >
-              {post.isPending ? 'Posting…' : 'Post comment'}
-            </button>
-            <p className="text-xs text-muted-foreground" title="**bold**, *italic*, lists, > quotes, [links](https://…)">
-              Markdown formatting works. Keep it about the work, not the authors.
+            <div className="flex items-center gap-2">
+              <button
+                onClick={submit}
+                disabled={post.isPending || content.trim().length < 2}
+                className="btn-primary"
+              >
+                {post.isPending ? 'Posting…' : 'Post comment'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setContent('')
+                  setComposing(false)
+                }}
+                className="px-2 text-sm text-muted-foreground hover:text-ink"
+              >
+                Cancel
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {MARKDOWN_HINT} Keep it about the work, not the authors.
             </p>
           </div>
         </div>
@@ -222,6 +235,7 @@ function CommentThread({
       >
         <div className="flex flex-wrap items-center gap-x-2 text-sm">
           <ResearcherLink name={c.name} token={c.token} className="font-medium text-ink" />
+          {!deleted && <ContactLinks links={c.links} />}
           <span className="text-xs text-muted-foreground">{formatWhen(c.createdAt)}</span>
           {c.hidden && <span className="text-xs font-medium text-amber">Hidden</span>}
           {canModerate && (
@@ -262,7 +276,7 @@ function CommentThread({
                   {replying ? 'Cancel' : 'Reply'}
                 </button>
               )}
-              {node.children.length > 0 && (
+              {!collapsed && node.children.length > 0 && (
                 <button onClick={() => setCollapsed(true)} className="hover:text-ink">
                   Hide {replyCount === 1 ? 'reply' : `${replyCount} replies`}
                 </button>

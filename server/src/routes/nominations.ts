@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { and, eq, ne, desc } from 'drizzle-orm'
+import { and, eq, ne, desc, sql } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import {
   DISCIPLINES,
@@ -28,11 +28,19 @@ nominationsRouter.get('/', async (c) => {
 nominationsRouter.get('/mine', async (c) => {
   const user = requireUser(c)
   const rows = await db
-    .select()
+    .select({
+      nomination: schema.nominations,
+      upvotes: sql<number>`(select count(*)::int from votes v where v.nomination_id = ${schema.nominations.id})`,
+    })
     .from(schema.nominations)
     .where(eq(schema.nominations.nominatorUid, user.id))
     .orderBy(desc(schema.nominations.createdAt))
-  return c.json({ nominations: rows })
+  return c.json({
+    nominations: rows.map((r) => ({
+      ...r.nomination,
+      upvotes: r.upvotes,
+    })),
+  })
 })
 
 // Live DOI check for the nomination form: resolves the reference so the

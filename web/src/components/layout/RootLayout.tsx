@@ -34,7 +34,6 @@ function NotificationBell() {
     <button
       onClick={() => navigate('/dashboard')}
       aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
-      title="Notifications"
       className="relative -m-2.5 rounded-md p-2.5 text-muted-foreground transition-colors hover:text-brand"
     >
       <Bell className="h-5 w-5" />

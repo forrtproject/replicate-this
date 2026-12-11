@@ -10,24 +10,22 @@ import { db, schema, pool } from '@/db'
 import { milestoneFor } from '@/lib/admin-alerts'
 
 // Pseudonymous demo researchers. A few opt into a display name + contact link
-// to show those features on the registry.
-const DEMO_USERS: { id: string; name?: string; links?: Record<string, string> }[] = [
+// to show those features on the registry; the rest use generated-style pseudonyms.
+const DEMO_USERS: { id: string; name: string; links?: Record<string, string> }[] = [
   { id: 'demo_user_01', name: 'Dr. Jane Cortez', links: { orcid: 'https://orcid.org/0000-0002-1825-0097' } },
-  { id: 'demo_user_02' },
+  { id: 'demo_user_02', name: 'QuietLemma08' },
   { id: 'demo_user_03', name: 'Marco Bianchi', links: { github: 'https://github.com/mbianchi' } },
-  { id: 'demo_user_04' },
-  { id: 'demo_user_05' },
-  { id: 'demo_user_06' },
+  { id: 'demo_user_04', name: 'SteadyPrior19' },
+  { id: 'demo_user_05', name: 'BrightVector63' },
+  { id: 'demo_user_06', name: 'CalmTensor27' },
   { id: 'demo_user_07', name: 'Aisha Rahman', links: { website: 'https://example.org/aisha' } },
-  { id: 'demo_user_08' },
-  { id: 'demo_user_09' },
-  { id: 'demo_user_10' },
-  { id: 'demo_user_11' },
-  { id: 'demo_user_12' },
+  { id: 'demo_user_08', name: 'WarmCipher72' },
+  { id: 'demo_user_09', name: 'NimbleProton16' },
+  { id: 'demo_user_10', name: 'ClearSignal88' },
+  { id: 'demo_user_11', name: 'FairQuanta39' },
+  { id: 'demo_user_12', name: 'SwiftHelix50' },
 ]
 const IDS = DEMO_USERS.map((u) => u.id)
-// Pseudonyms in the same style the app generates, for users without a display name.
-const DEMO_PSEUDONYMS = ['KeenParsec31', 'QuietLemma08', 'BoldIsotope54', 'SteadyPrior19', 'BrightVector63', 'CalmTensor27', 'SharpOrbit45', 'WarmCipher72', 'NimbleProton16', 'ClearSignal88', 'FairQuanta39', 'SwiftHelix50']
 
 type Nom = {
   doi: string
@@ -236,7 +234,7 @@ async function seed() {
     .values(
       DEMO_USERS.map((u) => ({
         id: u.id,
-        name: u.name ?? DEMO_PSEUDONYMS[DEMO_USERS.indexOf(u)],
+        name: u.name,
         email: `${u.id}@demo.invalid`,
         emailVerified: true,
         role: 'user',

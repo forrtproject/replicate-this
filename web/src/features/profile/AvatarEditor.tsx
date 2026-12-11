@@ -12,11 +12,11 @@ function isImageAvatar(image: string | undefined): boolean {
 
 // Emojis and initials sit on a flat, muted tint drawn from the site palette.
 // The tint is picked deterministically from the emoji or name, so it is stable.
-const EMOJI_GRADIENTS = ['#dfe8f8', '#ebe5d6', '#dfe5ec', '#ecdfdc', '#e3e0ec', '#e2e8d8']
-function gradientFor(seed: string): string {
+const AVATAR_TINTS = ['#dfe8f8', '#ebe5d6', '#dfe5ec', '#ecdfdc', '#e3e0ec', '#e2e8d8']
+function tintFor(seed: string): string {
   let hash = 0
   for (const ch of seed) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0
-  return EMOJI_GRADIENTS[hash % EMOJI_GRADIENTS.length]
+  return AVATAR_TINTS[hash % AVATAR_TINTS.length]
 }
 
 /** Read-only avatar bubble — an image, an emoji on a colored circle, or a lettered fallback. */
@@ -35,7 +35,7 @@ export function AvatarBubble({
   }
   if (image) {
     return (
-      <span className={`${base} leading-none`} style={{ background: gradientFor(image) }}>
+      <span className={`${base} leading-none`} style={{ background: tintFor(image) }}>
         {image}
       </span>
     )
@@ -43,7 +43,7 @@ export function AvatarBubble({
   return (
     <span
       className={`${base} font-display font-semibold text-ink/75`}
-      style={{ background: gradientFor(name ?? '?') }}
+      style={{ background: tintFor(name ?? '?') }}
     >
       {initial(name)}
     </span>
@@ -108,7 +108,9 @@ export function AvatarEditor({ current, name }: { current: string; name?: string
     if (!file) return
     setError('')
     try {
-      save(await fileToAvatarDataUrl(file))
+      const dataUrl = await fileToAvatarDataUrl(file)
+      setEmoji('')
+      save(dataUrl)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not process that image.')
     }
@@ -127,7 +129,7 @@ export function AvatarEditor({ current, name }: { current: string; name?: string
           >
             <Upload className="h-4 w-4" aria-hidden /> Upload a photo
           </button>
-          <EmojiPicker selected={emoji} onSelect={pick} />
+          <EmojiPicker selected={emoji} onSelect={pick} disabled={update.isPending} />
           {current && (
             <button
               type="button"
@@ -136,7 +138,7 @@ export function AvatarEditor({ current, name }: { current: string; name?: string
                 save('')
               }}
               disabled={update.isPending}
-              className="px-2 text-sm text-muted-foreground hover:text-destructive"
+              className="px-2 text-sm text-muted-foreground hover:text-destructive disabled:opacity-60"
             >
               Use initial
             </button>
@@ -161,16 +163,19 @@ export function AvatarEditor({ current, name }: { current: string; name?: string
 function EmojiPicker({
   selected,
   onSelect,
+  disabled = false,
 }: {
   selected: string
   onSelect: (emoji: string) => void
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const shown = open && !disabled
 
   // Close on an outside click or Escape, like any other menu on the page.
   useEffect(() => {
-    if (!open) return
+    if (!shown) return
     function onPointerDown(e: PointerEvent) {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
     }
@@ -183,23 +188,24 @@ function EmojiPicker({
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open])
+  }, [shown])
 
   return (
     <div ref={wrapRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
+        disabled={disabled}
+        aria-expanded={shown}
         aria-haspopup="dialog"
         className="btn-secondary"
       >
         <Smile className="h-4 w-4" aria-hidden />
         Choose an emoji
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${shown ? 'rotate-180' : ''}`} />
       </button>
 
-      {open && (
+      {shown && (
         <div
           role="dialog"
           aria-label="Choose an emoji"

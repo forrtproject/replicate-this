@@ -18,4 +18,9 @@ describe('excerpt', () => {
     const out = excerpt('one two three four five six seven eight nine ten', 20)
     expect(out).toBe('one two three four…')
   })
+
+  it('keeps underscores inside identifiers and does not split surrogate pairs', () => {
+    expect(excerpt('Compare _study_a_ with study_b', 100)).toBe('Compare study_a with study_b')
+    expect(excerpt('ab 🧪cd', 4)).toBe('ab 🧪…')
+  })
 })

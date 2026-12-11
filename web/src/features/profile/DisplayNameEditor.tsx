@@ -6,7 +6,7 @@ import { useNameSuggestion, useUpdateName } from './api'
 export const DISPLAY_NAME_HINT =
   'Shown on your nominations, comments and study teams. A real name makes it easier to collaborate and credit work; a pseudonym is fine too. Names are unique on the site.'
 
-/** Edit the display name, with a Randomize button that suggests a pseudonym. */
+/** Edit the display name, with a "Suggest a pseudonym" button. */
 export function DisplayNameEditor({
   current,
   onDraftChange,
@@ -35,7 +35,7 @@ export function DisplayNameEditor({
     })
   }
 
-  // Only fills the input — the user still has to hit Save.
+  // Only fills the input — the user saves via Save name (or Continue in welcome mode).
   function roll() {
     setError('')
     suggest.mutate(undefined, {
@@ -80,11 +80,10 @@ export function DisplayNameEditor({
         >
           {update.isPending ? 'Saving…' : 'Save name'}
         </button>
-        {saved ? (
-          <span role="status" className="text-sm text-brand-deep">
-            Saved
-          </span>
-        ) : name === current ? null : (
+        <span role="status" className="text-sm text-brand-deep">
+          {saved ? 'Saved' : ''}
+        </span>
+        {!saved && name !== current && (
           <button
             type="button"
             onClick={() => setName(current)}

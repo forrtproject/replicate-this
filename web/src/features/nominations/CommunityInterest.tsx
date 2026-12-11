@@ -8,12 +8,9 @@ import { VoteButton } from './VoteButton'
 export function CommunityInterest({
   nomination: n,
   closed = false,
-  readOnly = false,
 }: {
   nomination: NominationSummary
   closed?: boolean
-  /** Signed out: show the tally only; the rail has one sign-in button. */
-  readOnly?: boolean
 }) {
   return (
     <section className="p-4" aria-labelledby="interest">
@@ -26,7 +23,7 @@ export function CommunityInterest({
         </span>{' '}
         {n.upvotes === 1 ? 'upvote' : 'upvotes'}
       </p>
-      {!closed && !readOnly && (
+      {!closed ? (
         <div className="mt-3">
           <VoteButton
             nominationId={n.id}
@@ -41,12 +38,11 @@ export function CommunityInterest({
             </p>
           )}
         </div>
-      )}
-      {(closed || readOnly) && (
+      ) : (
         <p className="mt-2 text-xs text-muted-foreground">
-          {closed
-            ? `Researchers who wanted this checked before the work began.${n.userUpvoted ? ' You were one of them.' : ''}`
-            : 'Upvotes help maintainers and teams decide what to take on first.'}
+          {n.upvotes === 0
+            ? 'No one upvoted this before the work began.'
+            : `Researchers who wanted this checked before the work began.${n.userUpvoted ? ' You were one of them.' : ''}`}
         </p>
       )}
     </section>

@@ -20,15 +20,25 @@ adminRouter.get('/nominations', async (c) => {
   const statuses =
     tab === 'archived' ? (['rejected'] as const) : (['pending'] as const)
   const rows = await db
-    .select()
+    .select({
+      nomination: schema.nominations,
+      nominatorName: schema.user.name,
+    })
     .from(schema.nominations)
+    .leftJoin(schema.user, eq(schema.user.id, schema.nominations.nominatorUid))
     .where(inArray(schema.nominations.status, statuses as unknown as string[]))
     .orderBy(
       tab === 'archived'
         ? desc(schema.nominations.createdAt)
         : schema.nominations.createdAt,
     )
-  return c.json({ nominations: rows })
+  return c.json({
+    nominations: rows.map((r) => ({
+      ...r.nomination,
+      nominatorName: r.nominatorName,
+      nominatorToken: r.nomination.nominatorUid?.slice(0, 8) ?? null,
+    })),
+  })
 })
 
 async function log(adminUid: string, nominationId: string, action: string, reason?: string) {

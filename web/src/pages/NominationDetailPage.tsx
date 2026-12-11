@@ -6,12 +6,13 @@ import { useSession } from '@/lib/auth-client'
 import { StatusControls } from '@/features/admin/StatusControls'
 import { useApprove, useReject } from '@/features/admin/api'
 import { UpdatesSection } from '@/features/updates/UpdatesSection'
-import { useUpdates } from '@/features/updates/api'
+import { useUpdates, pickResultUpdate } from '@/features/updates/api'
 import { CommunityInterest } from '@/features/nominations/CommunityInterest'
 import { PredictionBar } from '@/features/nominations/PredictionBar'
 import { StatusBadge } from '@/features/nominations/StatusBadge'
 import { DefinedTerm } from '@/features/nominations/VerificationBadge'
 import { AvailabilityList } from '@/features/nominations/Availability'
+import { JournalList } from '@/features/nominations/JournalList'
 import { matchJournalTags } from '@/features/nominations/journal-tags'
 import { FORECAST_QUESTION, VERIFICATION_CONFIG } from '@/features/nominations/verification'
 import { disciplineLabel, formatReference } from '@/features/nominations/format'
@@ -220,7 +221,7 @@ function SuggestedCheck({ nomination: n }: { nomination: NominationDetail }) {
     return (
       <>
         A <DefinedTerm term="Reproduction" /> re-runs the original analysis on the original data or
-        code and tests how robust the results are.
+        code and/or tests how robust the results are.
       </>
     )
   }
@@ -262,13 +263,7 @@ function StudyDetails({ nomination: n }: { nomination: NominationDetail }) {
         )}
         {journals.length > 0 && (
           <Row label="Could be published in">
-            <ul className="space-y-1">
-              {journals.map((j) => (
-                <li key={j.key} title={j.hint}>
-                  {j.name}
-                </li>
-              ))}
-            </ul>
+            <JournalList nomination={n} />
           </Row>
         )}
       </dl>
@@ -290,8 +285,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * the write-up, so readers see the outcome before anything else.
  */
 function Outcome({ nomination: n }: { nomination: NominationDetail }) {
-  const { data: updates } = useUpdates(n.id)
-  const result = updates?.find((u) => u.articleUrl) ?? updates?.[0]
+  const { data: updates, isLoading } = useUpdates(n.id)
+  const result = pickResultUpdate(updates)
   return (
     <section
       aria-labelledby="outcome"
@@ -302,7 +297,9 @@ function Outcome({ nomination: n }: { nomination: NominationDetail }) {
       </h2>
       {result ? (
         <>
-          <RichText className="mt-2 text-[1.0625rem] leading-relaxed text-white [&_a]:text-white">{result.content}</RichText>
+          <RichText className="mt-2 text-[1.0625rem] leading-relaxed text-white [&_a]:text-white [&_strong]:text-white [&_blockquote]:border-on-deep-label [&_blockquote]:text-on-deep [&_code]:bg-white/15 [&_code]:text-white">
+            {result.content}
+          </RichText>
           <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-on-deep">
             {result.articleUrl && (
               <a
@@ -322,7 +319,9 @@ function Outcome({ nomination: n }: { nomination: NominationDetail }) {
           </p>
         </>
       ) : (
-        <p className="mt-2 text-sm text-on-deep">The team has not posted a summary yet.</p>
+        <p className="mt-2 text-sm text-on-deep">
+          {isLoading ? 'Loading the result…' : 'The team has not posted a summary yet.'}
+        </p>
       )}
     </section>
   )
@@ -404,12 +403,16 @@ function PendingNotice({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => approve.mutate(n.id, { onError: fail })}
-                disabled={approve.isPending}
+                disabled={approve.isPending || reject.isPending}
                 className="btn-primary"
               >
                 Approve
               </button>
-              <button onClick={() => setRejecting(true)} className="btn-secondary text-destructive!">
+              <button
+                onClick={() => setRejecting(true)}
+                disabled={approve.isPending || reject.isPending}
+                className="btn-secondary text-destructive!"
+              >
                 Reject
               </button>
 
@@ -443,7 +446,6 @@ function SubscribeButton({
           ? 'You are notified of comments, updates, new team members and status changes. Click to stop.'
           : 'Get notified of comments, updates, new team members and status changes.'
       }
-      aria-pressed={n.userSubscribed}
       className={`btn-secondary btn-sm ${n.userSubscribed ? 'border-brand! bg-brand-tint! text-brand-deep!' : ''}`}
     >
       {n.userSubscribed ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Bell className="h-3.5 w-3.5" aria-hidden />}

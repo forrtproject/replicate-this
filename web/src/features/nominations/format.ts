@@ -28,5 +28,5 @@ export function disciplineLabel(n: { discipline: string; disciplineOther?: strin
 export function formatReference(m: NominationMetadata): string {
   const year = formatYear(m.publication_date)
   const lead = year ? `${formatAuthors(m.authors)} (${year})` : formatAuthors(m.authors)
-  return m.journal ? `${lead}. ${m.journal}` : lead
+  return m.journal ? `${lead}${lead.endsWith('.') ? '' : '.'} ${m.journal}` : lead
 }

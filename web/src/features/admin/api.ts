@@ -18,6 +18,8 @@ export interface AdminNomination {
   robustnessChecks: string
   designDeviations: string
   nominatorUid: string | null
+  nominatorName: string | null
+  nominatorToken: string | null
   status: NominationStatus
   createdAt: string
 }

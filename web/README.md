@@ -58,5 +58,6 @@ public/               static files, including the nomination guidelines and
 - **Accessibility:** every control needs a visible label, a visible focus ring
   and a 24px or larger target. Pages set their title with `usePageTitle`, and
   confirmations go through `useToast` rather than taking focus.
-- **Colours** are tokens in `src/index.css` (`--color-green` is `#047857`,
-  chosen for 4.5:1 contrast on every background it's used on).
+- **Colours** are tokens in `src/index.css` (`--color-brand` is lapis `#005a87`,
+  7.3:1 on paper and 6.3:1 on band/tint, paired with `--color-brand-deep` `#003f5f`,
+  `--color-paper` `#fefdf6` and `--color-ink` `#262d35`).
