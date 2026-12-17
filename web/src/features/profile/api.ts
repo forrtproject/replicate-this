@@ -10,6 +10,10 @@ interface Profile {
   notificationEmail: string
   emailPrefs: EmailPrefs
   onboarded: boolean
+  // Providers this account can sign in with.
+  signInMethods: string[]
+  // The ORCID iD they sign in with; not public unless added to `links`.
+  orcid: string | null
 }
 
 export function useProfile() {

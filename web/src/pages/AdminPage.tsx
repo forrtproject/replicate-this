@@ -109,12 +109,10 @@ function Row({ nomination: n, tab }: { nomination: AdminNomination; tab: 'pendin
           <RichText className="mt-3 max-w-[70ch] text-[0.9375rem] leading-relaxed">{n.justification}</RichText>
 
           {n.dataLocation && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              <span className="font-medium text-ink">Data:</span>{' '}
-              <a href={n.dataLocation} target="_blank" rel="noreferrer" className="text-brand-deep underline">
-                {n.dataLocation}
-              </a>
-            </p>
+            <div className="mt-2 text-xs text-muted-foreground">
+              <span className="font-medium text-ink">Other resources:</span>
+              <RichText>{n.dataLocation}</RichText>
+            </div>
           )}
           {n.robustnessChecks && (
             <p className="mt-1 text-xs text-muted-foreground">

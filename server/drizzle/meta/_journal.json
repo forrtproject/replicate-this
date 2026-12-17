@@ -134,6 +134,13 @@
       "when": 1797015985718,
       "tag": "0018_computational_research",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797517634947,
+      "tag": "0019_availability_links_arrays",
+      "breakpoints": true
     }
   ]
 }

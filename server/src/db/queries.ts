@@ -24,7 +24,7 @@ export interface NominationSummary {
   disciplineOther: string
   verificationType: string
   availability: string[]
-  availabilityLinks: Record<string, string>
+  availabilityLinks: Record<string, string[]>
   // Nominator-set tag: suits a Replication Workshop event.
   replicationWorkshop: boolean
   // Nominator-set flag: the study is experimental research.
@@ -121,7 +121,7 @@ interface Row extends Record<string, unknown> {
   discipline_other: string
   verification_type: string
   availability: string[]
-  availability_links: Record<string, string> | null
+  availability_links: Record<string, string[]> | null
   replication_games: boolean
   experimental_research: boolean
   computational_research: boolean

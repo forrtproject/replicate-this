@@ -1,4 +1,5 @@
 import { cloneElement, useId } from 'react'
+import { X } from 'lucide-react'
 import {
   DISCIPLINES,
   AVAILABILITY_OPTIONS,
@@ -6,6 +7,7 @@ import {
   type VerificationType,
 } from '@/types'
 import { JournalList } from './JournalList'
+import type { AvailabilityLinks } from './links'
 
 /** The nomination fields shared by the submit and edit forms. */
 export interface NominationFormValues {
@@ -17,7 +19,7 @@ export interface NominationFormValues {
   robustnessChecks: string
   designDeviations: string
   availability: AvailabilityKey[]
-  availabilityLinks: Partial<Record<AvailabilityKey, string>>
+  availabilityLinks: AvailabilityLinks
   replicationWorkshop: boolean
   experimentalResearch: boolean
   computationalResearch: boolean
@@ -183,26 +185,14 @@ export function NominationFormFields({
                   </span>
                 </label>
                 {checked && (
-                  <label className="mt-1.5 block pl-6">
-                    <span className="mb-1 block text-xs font-medium">
-                      Link to {o.label.toLowerCase()}{' '}
-                      <span className="font-normal text-muted-foreground">(optional)</span>
-                    </span>
-                    <input
-                      type="url"
-                      value={values.availabilityLinks[o.key] ?? ''}
-                      onChange={(e) =>
-                        set({
-                          availabilityLinks: {
-                            ...values.availabilityLinks,
-                            [o.key]: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="https://"
-                      className="input"
-                    />
-                  </label>
+                  <LinkInputs
+                    label={o.label.toLowerCase()}
+                    multiple={o.multiLink}
+                    links={values.availabilityLinks[o.key] ?? []}
+                    onChange={(links) =>
+                      set({ availabilityLinks: { ...values.availabilityLinks, [o.key]: links } })
+                    }
+                  />
                 )}
               </div>
             )
@@ -211,9 +201,9 @@ export function NominationFormFields({
       </fieldset>
 
       <Field
-        label="Other data or code location"
+        label="Other resources"
         optional
-        hint="For example an OSF or Zenodo page, if it isn’t linked above."
+        hint="Anything useful not linked above, such as a project page or supplementary files."
       >
         <input
           value={values.dataLocation}
@@ -251,6 +241,63 @@ export function NominationFormFields({
 
 
     </>
+  )
+}
+
+const MAX_LINKS = 10
+
+function LinkInputs({
+  label,
+  links,
+  multiple = false,
+  onChange,
+}: {
+  label: string
+  links: string[]
+  multiple?: boolean
+  onChange: (links: string[]) => void
+}) {
+  const rows = links.length > 0 ? links : ['']
+  return (
+    <div className="mt-1.5 space-y-2 pl-6">
+      {rows.map((url, i) => (
+        <div key={i} className="flex items-end gap-2">
+          <label className="block min-w-0 flex-1">
+            <span className="mb-1 block text-xs font-medium">
+              {i === 0 ? `Link to ${label}` : `Link ${i + 1} to ${label}`}{' '}
+              <span className="font-normal text-muted-foreground">(optional)</span>
+            </span>
+            <input
+              type="url"
+              value={url}
+              onChange={(e) => onChange(rows.map((r, j) => (j === i ? e.target.value : r)))}
+              placeholder="https://"
+              className="input"
+            />
+          </label>
+          {rows.length > 1 && (
+            <button
+              type="button"
+              onClick={() => onChange(rows.filter((_, j) => j !== i))}
+              aria-label={`Remove link ${i + 1} to ${label}`}
+              className="mb-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-destructive"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          )}
+        </div>
+      ))}
+      {multiple && rows.length < MAX_LINKS && (
+        <button
+          type="button"
+          onClick={() => onChange([...rows, ''])}
+          disabled={!rows[rows.length - 1].trim()}
+          className="text-sm font-medium text-brand-deep underline disabled:text-muted-foreground disabled:no-underline"
+        >
+          Add another link to {label}
+        </button>
+      )}
+    </div>
   )
 }
 

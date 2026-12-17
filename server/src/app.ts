@@ -13,6 +13,7 @@ import { updatesRouter } from '@/routes/updates'
 import { inquiriesRouter } from '@/routes/inquiries'
 import { notificationsRouter } from '@/routes/notifications'
 import { profileRouter } from '@/routes/profile'
+import { floraRouter } from '@/routes/flora'
 import { researchersRouter } from '@/routes/researchers'
 import { slackRouter } from '@/routes/slack'
 import { adminRouter } from '@/routes/admin'
@@ -72,12 +73,17 @@ export function createApp() {
   app.route('/api/notifications', notificationsRouter)
   app.route('/api/profile', profileRouter)
   app.route('/api/researchers', researchersRouter)
+  app.route('/api/flora', floraRouter)
   app.route('/api/slack', slackRouter)
   app.route('/api/admin', adminRouter)
 
   app.onError((err, c) => {
     if (err instanceof HttpError) {
       return c.json({ error: err.message }, err.status as 400)
+    }
+    // 22P02: a malformed id in the URL, so nothing can exist there.
+    if ((err.cause as { code?: string } | undefined)?.code === '22P02') {
+      return c.json({ error: 'Not found.' }, 404)
     }
     console.error('[unhandled]', err)
     return c.json({ error: 'Internal server error.' }, 500)

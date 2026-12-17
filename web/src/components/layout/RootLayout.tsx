@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Menu, X } from 'lucide-react'
-import { useSession, signOut } from '@/lib/auth-client'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSession } from '@/lib/auth-client'
+import { signOutAndForget } from '@/lib/sign-out'
 import { useNotifications } from '@/features/notifications/api'
 import { cn } from '@/lib/utils'
 import { RouteAnnouncer } from './RouteAnnouncer'
@@ -50,6 +52,7 @@ export function RootLayout() {
   const { data: session } = useSession()
   const isMaintainer = (session?.user as { role?: string } | undefined)?.role === 'maintainer'
   const location = useLocation()
+  const qc = useQueryClient()
   // Phone menu: the full link row doesn't fit below the sm breakpoint. It is
   // open only for the page it was opened on, so following a link closes it.
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null)
@@ -66,7 +69,7 @@ export function RootLayout() {
           <NavItem to="/profile">Profile</NavItem>
           {isMaintainer && <NavItem to="/admin">Maintainer tools</NavItem>}
           <button
-            onClick={() => signOut()}
+            onClick={() => void signOutAndForget(qc)}
             className="text-left text-sm text-muted-foreground transition-colors hover:text-ink sm:ml-2 sm:border-l sm:border-line sm:pl-5"
           >
             Sign out

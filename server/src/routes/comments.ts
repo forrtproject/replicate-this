@@ -119,15 +119,15 @@ commentsRouter.post('/:nominationId', async (c) => {
     .set({ lastActivityAt: new Date() })
     .where(eq(schema.nominations.id, nominationId))
 
-  await notifySubscribers(nominationId, 'watched_comment', {}, user.id)
+  await notifySubscribers(nominationId, 'watched_comment', {}, user.id, {
+    actorUid: user.id,
+    quote: content,
+  })
 
   await alertAdmins({
     type: 'moderation_new_comment',
-    subject: 'New comment posted on a nomination',
-    body:
-      `A comment was posted on nomination ${nominationId} by ` +
-      `researcher #${user.id.slice(0, 8)}:\n\n${content}`,
     data: { nominationId, senderToken: user.id.slice(0, 8) },
+    email: { actorUid: user.id, quote: content },
   })
 
   return c.json({ id: ins.id }, 201)
@@ -193,12 +193,8 @@ commentsRouter.post('/:commentId/flag', async (c) => {
   if (inserted.length > 0) {
     await alertAdmins({
       type: 'moderation_comment_flagged',
-      subject: 'A comment was flagged for review',
-      body:
-        `Researcher #${user.id.slice(0, 8)} flagged a comment on nomination ` +
-        `${comment.nominationId}${reason ? ` — reason: ${reason}` : ''}.\n\n` +
-        `Comment:\n${comment.content}`,
       data: { nominationId: comment.nominationId, commentId },
+      email: { actorUid: user.id, quote: comment.content, reason },
     })
   }
   return c.json({ flagged: true })

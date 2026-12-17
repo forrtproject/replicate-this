@@ -88,9 +88,15 @@ export const EMAIL_PREF_OPTIONS: {
   },
 ]
 
-export const AVAILABILITY_OPTIONS: { key: AvailabilityKey; label: string; hint: string }[] = [
-  { key: 'open_data', label: 'Open data', hint: 'Raw or processed data are publicly available' },
-  { key: 'open_code', label: 'Open code', hint: 'Analysis scripts or software are shared' },
+export const AVAILABILITY_OPTIONS: {
+  key: AvailabilityKey
+  label: string
+  hint: string
+  /** Often spread over several places, so the form takes more than one link. */
+  multiLink?: boolean
+}[] = [
+  { key: 'open_data', label: 'Open data', hint: 'Raw or processed data are publicly available', multiLink: true },
+  { key: 'open_code', label: 'Open code', hint: 'Analysis scripts or software are shared', multiLink: true },
   { key: 'open_materials', label: 'Open materials', hint: 'Stimuli, surveys, or protocols are shared' },
   { key: 'preregistration', label: 'Preregistration', hint: 'Hypotheses and analyses were registered in advance' },
   { key: 'open_access', label: 'Open access', hint: 'The paper or a preprint is freely readable' },
@@ -123,7 +129,7 @@ export interface NominationSummary {
   disciplineOther: string
   verificationType: VerificationType
   availability: AvailabilityKey[]
-  availabilityLinks: Partial<Record<AvailabilityKey, string>>
+  availabilityLinks: Partial<Record<AvailabilityKey, string[]>>
   // Nominator-set tag: suits a Replication Workshop event.
   replicationWorkshop: boolean
   // Nominator-set flag: the study is experimental research (gates the Rx tag).

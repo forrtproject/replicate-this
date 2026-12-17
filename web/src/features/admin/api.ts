@@ -12,7 +12,7 @@ export interface AdminNomination {
   disciplineOther: string
   verificationType: 'replication' | 'reproduction' | 'both'
   availability: import('@/types').AvailabilityKey[]
-  availabilityLinks: Partial<Record<import('@/types').AvailabilityKey, string>>
+  availabilityLinks: Partial<Record<import('@/types').AvailabilityKey, string[]>>
   justification: string
   dataLocation: string
   robustnessChecks: string

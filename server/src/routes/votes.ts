@@ -39,11 +39,8 @@ async function checkMilestone(
     .update(schema.nominations)
     .set({ lastMilestone: milestone })
     .where(eq(schema.nominations.id, nomination.id))
-  const title = (nomination.metadata as { title?: string })?.title ?? 'A nomination'
   await alertAdmins({
     type: 'upvote_milestone',
-    subject: `“${title}” reached ${milestone} upvotes`,
-    body: `“${title}” has reached ${milestone} upvotes on the registry.`,
     data: { nominationId: nomination.id, milestone },
   })
 }

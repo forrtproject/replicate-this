@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, Check } from 'lucide-react'
-import { useSession, signOut } from '@/lib/auth-client'
+import { useQueryClient } from '@tanstack/react-query'
+import { useSession } from '@/lib/auth-client'
+import { signOutAndForget } from '@/lib/sign-out'
 import { useProfile, useDeleteAccount } from '@/features/profile/api'
 import { AvatarEditor } from '@/features/profile/AvatarEditor'
 import { DisplayNameEditor, DISPLAY_NAME_HINT } from '@/features/profile/DisplayNameEditor'
 import { EmailPrefsEditor } from '@/features/profile/EmailPrefsEditor'
+import { SignInMethods } from '@/features/profile/SignInMethods'
 import { LinksEditor } from '@/features/profile/LinksEditor'
 import { usePageTitle } from '@/lib/page-title'
 import { PageBand } from '@/components/layout/PageBand'
@@ -37,6 +40,7 @@ export function ProfilePage() {
         <EmailNotificationsCard
           isMaintainer={(session?.user as { role?: string } | undefined)?.role === 'maintainer'}
         />
+        <SignInMethodsCard />
         <DangerZone />
       </div>
       <ResearcherIdFooter id={researcherId} />
@@ -133,7 +137,7 @@ function LinksCard() {
       {isLoading || !profile ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <LinksEditor initial={profile.links} />
+        <LinksEditor initial={profile.links} orcid={profile.orcid} />
       )}
     </Card>
   )
@@ -159,15 +163,36 @@ function EmailNotificationsCard({ isMaintainer }: { isMaintainer: boolean }) {
   )
 }
 
+function SignInMethodsCard() {
+  const { data: profile } = useProfile()
+  return (
+    <Card
+      title="Sign-in methods"
+      hint="Connect every account you might sign in with, so you always end up here. If one already has its own Replicate This account, the two are combined for good."
+    >
+      {profile ? (
+        <SignInMethods connected={profile.signInMethods} />
+      ) : (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      )}
+    </Card>
+  )
+}
+
 function DangerZone() {
+  const qc = useQueryClient()
   const navigate = useNavigate()
   const del = useDeleteAccount()
   const [confirming, setConfirming] = useState(false)
 
   async function remove() {
-    await del.mutateAsync()
-    await signOut()
+    try {
+      await del.mutateAsync()
+    } catch {
+      return
+    }
     navigate('/nominations')
+    await signOutAndForget(qc)
   }
 
   return (
@@ -201,6 +226,11 @@ function DangerZone() {
         >
           Delete my account
         </button>
+      )}
+      {del.isError && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          Your account could not be deleted. Please try again.
+        </p>
       )}
     </Card>
   )

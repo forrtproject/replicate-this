@@ -38,7 +38,7 @@ export interface SubmitNominationInput {
   disciplineOther?: string
   verificationType: string
   availability: string[]
-  availabilityLinks: Record<string, string>
+  availabilityLinks: Partial<Record<string, string[]>>
   justification: string
   dataLocation?: string
   robustnessChecks?: string

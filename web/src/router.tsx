@@ -8,6 +8,7 @@ import { NominationDetailPage } from '@/pages/NominationDetailPage'
 import { EditNominationPage } from '@/pages/EditNominationPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { ConnectAccountPage } from '@/pages/ConnectAccountPage'
 import { WelcomePage } from '@/pages/WelcomePage'
 import { AdminPage } from '@/pages/AdminPage'
 import { CommentsModerationPage } from '@/pages/CommentsModerationPage'
@@ -35,6 +36,8 @@ export const router = createBrowserRouter([
         ),
       },
       { path: 'sign-in', element: <SignInPage /> },
+      // Outside RequireAuth, whose onboarding redirect would interrupt it.
+      { path: 'connect-account', element: <ConnectAccountPage /> },
       {
         path: 'guidelines',
         element: (

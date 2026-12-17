@@ -7,9 +7,9 @@ import { approveNomination, rejectNomination } from '@/lib/moderation'
 import {
   loadReviewNomination,
   detailsTableHtml,
-  escapeHtml,
   type ReviewNomination,
 } from '@/lib/review-email'
+import { escapeHtml } from '@/lib/email-template'
 
 /**
  * One-click moderation from the maintainer review email. These routes are
