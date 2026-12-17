@@ -104,13 +104,13 @@ dev DBs are typically synced with `db:push`).
 |---|---|---|
 | `id` | text PK | Better Auth's random, non-identifying id. First 8 chars double as the public "researcher token" (`#eFpGkVB`). |
 | `name` | text | Display name. Starts as the OAuth profile name (we encourage real names), or a random pseudonym (e.g. `BrightQuasar42`) when the provider gives none or it is taken past `Name 9`. User-editable, with a Randomize button suggesting pseudonyms; unique case-insensitively among non-deleted users. |
-| `email` | text unique | **Not a real email.** Deterministic dummy `<sha256(email + EMAIL_PEPPER)>@privacy.forrt.org`, derived from the provider email (or the ORCID iD). Exists only so one person links across providers. |
+| `email` | text unique | **Not a real email.** Deterministic dummy `<sha256(email + EMAIL_PEPPER)>@privacy.forrt.org`, derived from the provider email (for ORCID, the verified public email if there is one, else the iD). Exists only so one person links across providers. |
 | `email_verified` | boolean | Always true (providers verified the underlying address). |
 | `image` | text | Always null (stripped). |
 | `role` | text | `user` \| `maintainer`. Never settable by the client; granted via the admin UI (guardrails: no self-change, never zero maintainers). |
 | `deleted` | boolean | Soft-delete tombstone: login severed, PII cleared, name becomes "Deleted account"; the user's content remains attributed to that tombstone. |
 | `links` | jsonb | **Opt-in** public profile links, each normalised to one canonical URL (`server/src/lib/profile-links.ts`): `orcid` (checksum-validated; bare iD or URL stored identically), `website`, `bluesky`, `mastodon`, `github`, `scholar`, `osf`, `linkedin`, `twitter` (handles such as `@you.bsky.social` or `@you@instance` expand to profile URLs; ≤ 300 chars). |
-| `notification_email` | text | Address for email notifications. Prefilled with the provider email at first Google/GitHub sign-in (`rememberSignupProfile` in `auth.ts`), empty for ORCID; the user can change or clear it. Empty = no emails. The only real email the system stores. |
+| `notification_email` | text | Address for email notifications. Prefilled with the provider email at first Google/GitHub sign-in (`rememberSignupProfile` in `auth.ts`); for ORCID, filled only if the record has a verified public email; the user can change or clear it. Empty = no emails. The only real email the system stores. |
 | `email_prefs` | jsonb | Which categories to email: `my_nominations`, `contributions`, `watched`, `admin` (maintainers only). All on for new accounts; an untouched `{}` also reads as all on. |
 | `created_at`, `updated_at` | timestamp | |
 
@@ -125,6 +125,13 @@ web app a session token, sent back as a bearer header (`server/src/auth.ts`,
 **`account`**: one row per linked OAuth provider: `provider_id`
 (google/github/orcid), `account_id` (the provider's user id), OAuth
 `scope`. Accounts resolving to the same dummy email are linked automatically.
+ORCID sign-in returns no email, so `server/src/lib/account-merge.ts` looks up the
+person's verified public emails at ORCID and merges any accounts that match.
+Emails on ORCID are private by default; those users connect their sign-ins
+themselves, from the welcome page or Profile → Sign-in methods (a single-use,
+10-minute ticket proves the first login after signing in with the second).
+Merging keeps the older account and is permanent. Self-typed values (profile
+links, notification email) are never used for matching: they prove nothing.
 The `access_token` / `refresh_token` / `id_token` columns exist because Better
 Auth's account model defines them, and are always null: `account.create.before`
 and `account.update.before` hooks discard the provider tokens before every
@@ -149,9 +156,9 @@ sign-in, so nothing needs the tokens.
 | `discipline_other` | text | The nominator's wording when `discipline` is Other ("please specify"); shown in place of "Other". |
 | `verification_type` | text | `replication` (new data) \| `reproduction` (re-run the original data/code, and/or vary the analysis to check robustness; for simulation studies, the code) \| `both` (either / not sure). |
 | `availability` | jsonb string[] | What the nominator says is open: `open_data`, `open_code`, `open_materials`, `preregistration`, `open_access`. |
-| `availability_links` | jsonb | Optional http(s) URL per availability key (e.g. `{ open_data: "https://osf.io/…" }`). |
+| `availability_links` | jsonb | Optional http(s) URLs per availability key, up to 10 each (e.g. `{ open_data: ["https://osf.io/…"] }`). |
 | `justification` | text | Why this paper deserves a second look (≥ 20 chars). |
-| `data_location` | text | Where the original data/code live (reproductions). |
+| `data_location` | text | "Other resources" in the UI: free text or links beyond `availability_links`. |
 | `robustness_checks` | text | Suggested alternative specifications (optional). |
 | `design_deviations` | text | For replications: how the new design should differ (optional). |
 | `replication_games` | boolean | Nominator-set "Suits a one-day workshop" tag: the paper suits a one-day Replication Workshop (Institute for Replication). Code name `replicationWorkshop`; the column keeps its old name. |
@@ -268,11 +275,12 @@ everything except `/api/auth/*` (Better Auth) and `/api/email-actions/*`
 | `/api/contributions` | `POST /:id` join · `DELETE /:id` withdraw · `GET /mine` |
 | `/api/comments` | `GET /:id` threaded list (with like counts) · `POST /:id` comment/reply · `POST /:commentId/like` toggle · `POST /:commentId/flag` report (no user deletion; maintainers hide via admin) |
 | `/api/researchers` | `GET /:token` public profile by 8-char researcher token: name, avatar, links, public nominations and contributions |
+| `/api/flora` | `GET /?doi=` published replications and reproductions of a paper, from FORRT's FLoRA API (cached 6 h) |
 | `/api/subscriptions` | `POST /:id/toggle` watch |
 | `/api/updates` | `GET /:id` timeline · `POST /:id` post update (+ completion request) |
 | `/api/inquiries` | `POST /:id` message the team |
 | `/api/notifications` | inbox list / mark read |
-| `/api/profile` | get/update display name (uniqueness-checked), profile links (normalised, ORCID checksum-validated), notification email + prefs; account deletion (soft) |
+| `/api/profile` | get/update display name (uniqueness-checked), profile links (normalised, ORCID checksum-validated), notification email + prefs; `POST /connect-ticket` and `PUT /connect` to combine two sign-ins; account deletion (soft) |
 | `/api/slack` | `POST /nominations/:id/join`: invite the signed-in team member into the study's locked channel (on hold; § 6) |
 | `/api/admin` | moderation queue, approve/reject/undo, lifecycle status, user list + role management, comment moderation |
 | `/api/email-actions` | one-click approve/reject from maintainer review emails, authenticated by a signed token (HMAC, 14-day expiry) instead of a session |
@@ -284,8 +292,10 @@ everything except `/api/auth/*` (Better Auth) and `/api/email-actions/*`
 
 Every event lands in the **in-app inbox** (`notifications` table). Email is
 **opt-in** per category: a `notification_email` must be present (prefilled from
-Google/GitHub at sign-up, or entered by the user) *and* the category enabled. Sending is best-effort (Postmark; disabled when
-`POSTMARK_API_TOKEN` is blank) and never fails the request.
+Google/GitHub at sign-up, or entered by the user) *and* the category enabled. Sending is best-effort (SMTP or Postmark; disabled when
+neither is configured), runs in the background and never fails the request. All
+emails share one layout (`email-template.ts`); the wording per event is in
+`notification-email.ts`.
 
 New accounts get an in-app `welcome` notification (no email) pointing to open
 studies; migration `0017` backfilled it for existing accounts.
@@ -305,7 +315,9 @@ personal email preferences.
 
 Maintainer review emails for new/edited nominations embed the study details
 plus per-recipient **one-click approve/reject buttons** (signed tokens, 14-day
-expiry, `server/src/lib/email-actions.ts`).
+expiry, `server/src/lib/email-actions.ts`). The shared `ADMIN_EMAIL` inbox gets
+the same details with a link to review after signing in, as the one-click links
+are personal to a maintainer (`alertReviewNeeded` in `admin-alerts.ts`).
 
 ---
 
@@ -338,8 +350,18 @@ approval whenever `SLACK_BOT_TOKEN` is set. When it was active:
 - Requires a Slack app with bot scopes `groups:write`, `users:read`,
   `users:read.email`; the bot must stay in the channels it creates.
 
+### FLoRA
+`server/src/lib/flora.ts` asks `rep-api.forrt.org` (no key needed) which
+replications and reproductions of a DOI are already published. Shown on the
+nomination form and on study pages; if it is down, only that panel is affected.
+
 ### Postmark (email)
-See § 5. EU data region; a blank token disables email.
+See § 5. EU data region. Used only when SMTP is not set.
+
+### SMTP (email)
+`SMTP_USER` and `SMTP_PASS` send through any SMTP server, Gmail by default (with an
+app password). Takes priority over Postmark. `npm run email:test -- <address>`
+sends a test; in production, `node dist/scripts/test-email.js <address>`.
 
 ### Public export
 `npm run export:data` in `server/` writes `exports/nominations.json` (the full
@@ -360,7 +382,7 @@ No workflow in `.github/workflows/` runs it at present, so it is run by hand.
   profile page at `/researchers/:token`.
 - **Stored PII** is limited to the display name (provider name unless changed),
   the optional profile links (user-entered) and the notification email
-  (prefilled from the Google/GitHub profile at sign-up, empty for ORCID). The
+  (prefilled at sign-up from Google/GitHub, or a verified public ORCID email). The
   user can change or remove all three.
 - **Transient PII:** the Slack-account email (§ 6) is forwarded to Slack's API
   and never persisted.

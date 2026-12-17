@@ -108,13 +108,14 @@ updatesRouter.post('/:nominationId', async (c) => {
     .set({ lastActivityAt: new Date() })
     .where(eq(schema.nominations.id, nominationId))
 
-  await notifySubscribers(nominationId, 'watched_update', {}, user.id)
+  const email = { actorUid: user.id, quote: content, articleUrl }
+  await notifySubscribers(nominationId, 'watched_update', {}, user.id, email)
   if (articleUrl) {
-    await notifyMaintainers('completion_requested', {
-      nominationId,
-      doi: nomination.doi,
-      updateId: ins.id,
-    })
+    await notifyMaintainers(
+      'completion_requested',
+      { nominationId, doi: nomination.doi, updateId: ins.id },
+      email,
+    )
   }
 
   return c.json({ id: ins.id }, 201)

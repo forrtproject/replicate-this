@@ -1,14 +1,27 @@
 import { eq, inArray } from 'drizzle-orm'
 import { db, schema } from '@/db'
-import { config } from '@/lib/env'
 import { sendEmail } from '@/lib/mailer'
 import { loadReviewNomination, buildReviewEmail, type ReviewNomination } from '@/lib/review-email'
-import { resolveEmailPrefs, type EmailPrefKey } from '@/types'
+import { buildNotificationEmail } from '@/lib/notification-email'
+import type { Email } from '@/lib/email-template'
+import { resolveEmailPrefs, type EmailPrefKey, type NominationMetadata } from '@/types'
 
 type NotificationInput = {
   userUid: string
   type: string
   data?: Record<string, unknown>
+  email?: EmailExtras
+}
+
+/**
+ * Details for the email only. Never stored with the notification, so hiding a
+ * comment or deleting an account leaves no copy of the text behind.
+ */
+export interface EmailExtras {
+  actorUid?: string
+  quote?: string
+  reason?: string
+  articleUrl?: string
 }
 
 /**
@@ -38,36 +51,51 @@ const TYPE_CATEGORY: Record<string, EmailPrefKey> = {
   upvote_milestone: 'admin',
 }
 
-const SUBJECTS: Record<string, string> = {
-  nomination_approved: 'Your nomination was approved',
-  nomination_rejected: 'Your nomination was rejected',
-  nomination_completed: 'A study you nominated was marked completed',
-  nomination_published: 'A study you nominated was published',
-  nomination_admin_edited: 'A maintainer edited your nomination',
-  new_contribution: 'Someone is contributing to your nomination',
-  new_inquiry: 'You received a new inquiry',
-  team_member_joined: 'Someone joined a study team you’re on',
-  watched_comment: 'New comment on a study you follow',
-  watched_update: 'New progress update on a study you follow',
-  watched_contribution: 'New contributor on a study you follow',
-  watched_status: 'Status change on a study you follow',
-  new_nomination: 'New nomination awaiting review',
-  nomination_edited: 'An edited nomination is awaiting review',
-  completion_requested: 'Completion approval requested',
-  upvote_milestone: 'A nomination reached an upvote milestone',
-}
-
 export async function notify(notifications: NotificationInput[]): Promise<void> {
   if (notifications.length === 0) return
   await db.insert(schema.notifications).values(
     notifications.map((n) => ({ userUid: n.userUid, type: n.type, data: n.data ?? {} })),
   )
-  // Email delivery is best-effort — never fail the request over it.
-  try {
-    await emailOptedInRecipients(notifications)
-  } catch (err) {
-    console.error('[notify] email dispatch failed', err)
-  }
+  inBackground(() => emailOptedInRecipients(notifications))
+}
+
+/** Sends after the response: each email can take a second, and none may fail the request. */
+export function inBackground(send: () => Promise<unknown>): void {
+  send().catch((err) => console.error('[email] dispatch failed', err))
+}
+
+/** The email for one event, with the study's title and the person's name looked up. */
+export async function composeEmail(
+  n: Omit<NotificationInput, 'userUid'>,
+  opts: { sharedInbox?: boolean } = {},
+): Promise<Email> {
+  const nominationId = typeof n.data?.nominationId === 'string' ? n.data.nominationId : null
+  const [study] = nominationId
+    ? await db
+        .select({ metadata: schema.nominations.metadata, doi: schema.nominations.doi })
+        .from(schema.nominations)
+        .where(eq(schema.nominations.id, nominationId))
+    : []
+  const [actor] = n.email?.actorUid
+    ? await db
+        .select({ name: schema.user.name })
+        .from(schema.user)
+        .where(eq(schema.user.id, n.email.actorUid))
+    : []
+  return buildNotificationEmail(
+    n.type,
+    {
+      nominationId,
+      title: (study?.metadata as NominationMetadata | undefined)?.title || study?.doi || null,
+      by: actor?.name,
+      quote: n.email?.quote,
+      articleUrl: n.email?.articleUrl,
+      reason: n.email?.reason ?? (typeof n.data?.reason === 'string' ? n.data.reason : undefined),
+      status: typeof n.data?.status === 'string' ? n.data.status : undefined,
+      milestone: typeof n.data?.milestone === 'number' ? n.data.milestone : undefined,
+    },
+    opts,
+  )
 }
 
 /** Emails each recipient who has an address and hasn't opted out of the category. */
@@ -90,6 +118,8 @@ async function emailOptedInRecipients(notifications: NotificationInput[]): Promi
   // Nomination-review emails carry the full study details plus per-recipient
   // approve/reject buttons; load the nomination once per batch.
   const reviewCache = new Map<string, ReviewNomination | null>()
+  // One call always carries a single event, so recipients of a type share one email.
+  const composed = new Map<string, Email>()
 
   for (const n of emailable) {
     const u = byUid.get(n.userUid)
@@ -105,30 +135,15 @@ async function emailOptedInRecipients(notifications: NotificationInput[]): Promi
         const email = buildReviewEmail(nomination, u.id, {
           edited: n.type === 'nomination_edited',
         })
-        await sendEmail({
-          to: u.notificationEmail,
-          subject: `[Replicate This] ${email.subject}`,
-          text: email.text,
-          html: email.html,
-        })
+        await sendEmail({ to: u.notificationEmail, ...email })
         continue
       }
       // Nomination unexpectedly missing — fall through to the generic email.
     }
 
-    const subject = SUBJECTS[n.type] ?? 'New activity on Replicate This'
-    const nominationId = n.data?.nominationId
-    const lines = [subject + '.']
-    if (nominationId) lines.push(`View it: ${config.webAppUrl}/nominations/${nominationId}`)
-    lines.push(
-      '',
-      `Manage which emails you get, or turn them off: ${config.webAppUrl}/profile`,
-    )
-    await sendEmail({
-      to: u.notificationEmail,
-      subject: `[Replicate This] ${subject}`,
-      text: lines.join('\n'),
-    })
+    const email = composed.get(n.type) ?? (await composeEmail(n))
+    composed.set(n.type, email)
+    await sendEmail({ to: u.notificationEmail, ...email })
   }
 }
 
@@ -136,12 +151,13 @@ async function emailOptedInRecipients(notifications: NotificationInput[]): Promi
 export async function notifyMaintainers(
   type: string,
   data: Record<string, unknown>,
+  email?: EmailExtras,
 ): Promise<void> {
   const admins = await db
     .select({ id: schema.user.id })
     .from(schema.user)
     .where(eq(schema.user.role, 'maintainer'))
-  await notify(admins.map((a) => ({ userUid: a.id, type, data })))
+  await notify(admins.map((a) => ({ userUid: a.id, type, data, email })))
 }
 
 /**
@@ -156,6 +172,7 @@ export async function notifySubscribers(
   // got a direct notification about it (e.g. the nominator, who follows their
   // own nominations).
   exclude?: string | null | (string | null | undefined)[],
+  email?: EmailExtras,
 ): Promise<void> {
   const skip = new Set((Array.isArray(exclude) ? exclude : [exclude]).filter(Boolean))
   const subs = await db
@@ -165,6 +182,6 @@ export async function notifySubscribers(
   await notify(
     subs
       .filter((s) => !skip.has(s.userUid))
-      .map((s) => ({ userUid: s.userUid, type, data: { nominationId, ...data } })),
+      .map((s) => ({ userUid: s.userUid, type, data: { nominationId, ...data }, email })),
   )
 }

@@ -90,6 +90,13 @@ export const config = {
     inviteUrl: process.env.SLACK_INVITE_URL ?? '',
   },
 
+  smtp: {
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: Number(process.env.SMTP_PORT || 465),
+    user: process.env.SMTP_USER ?? '',
+    // Google displays app passwords in groups of four; the spaces are not part of them.
+    pass: (process.env.SMTP_PASS ?? '').replace(/\s+/g, ''),
+  },
   postmark: {
     token: process.env.POSTMARK_API_TOKEN ?? '',
     from: process.env.POSTMARK_FROM_EMAIL ?? 'noreply@forrt.org',

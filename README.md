@@ -30,7 +30,8 @@ design spec.
 Better Auth never stores a provider's email or picture. The login email is a
 deterministic dummy (`<hash>@privacy.forrt.org`, keyed with `EMAIL_PEPPER`) that
 stays the same across providers, so one person's Google, GitHub and ORCID
-sign-ins link to one account. The display name starts as the provider's profile
+sign-ins link to one account (ORCID automatically only if its email is public;
+otherwise from the profile page). The display name starts as the provider's profile
 name, because we encourage real names; users can change it or pick a pseudonym.
 The only real email stored is the optional notification address. Details in
 [SYSTEM.md § 7](docs/SYSTEM.md#7-privacy-model-minimal-pii).
@@ -92,6 +93,8 @@ Both deploy from `main` through GitHub Actions:
 
 Implemented:
 - sign-in with Google, GitHub or ORCID, with linked accounts and display names;
+- combining several sign-ins into one account;
+- published replications and reproductions of a study, from FORRT's FLoRA;
 - public researcher profiles;
 - nominations by DOI with a live lookup (Crossref, then doi.org, then manual entry), and nominations for papers with no DOI;
 - the public registry, with search, filters and sorting;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import {
   EMAIL_PREF_KEYS,
@@ -9,7 +9,9 @@ import {
   type EmailPrefs,
 } from '@/types'
 import { generateUniquePseudonym, pseudonymTaken, validatePseudonym } from '@/lib/pseudonym'
-import { sanitizeLinks, LinkError } from '@/lib/profile-links'
+import { sanitizeLinks, normalizeOrcid, LinkError } from '@/lib/profile-links'
+import { bareOrcid } from '@/lib/orcid'
+import { issueConnectTicket, mergeAccounts, redeemConnectTicket } from '@/lib/account-merge'
 import { requireUser, HttpError, type AppEnv } from '@/middleware/auth'
 
 export const profileRouter = new Hono<AppEnv>()
@@ -30,6 +32,11 @@ profileRouter.get('/', async (c) => {
     .where(eq(schema.user.id, user.id))
     .limit(1)
   if (!row) throw new HttpError(404, 'Profile not found.')
+  const accounts = await db
+    .select({ providerId: schema.account.providerId, accountId: schema.account.accountId })
+    .from(schema.account)
+    .where(eq(schema.account.userId, user.id))
+  const orcid = bareOrcid(accounts.find((a) => a.providerId === 'orcid')?.accountId)
   return c.json({
     name: row.name,
     image: row.image ?? '',
@@ -38,7 +45,31 @@ profileRouter.get('/', async (c) => {
     // Accounts that never touched the settings read as fully opted in.
     emailPrefs: resolveEmailPrefs(row.emailPrefs),
     onboarded: row.onboarded,
+    signInMethods: [...new Set(accounts.map((a) => a.providerId))],
+    // The iD they sign in with. Offered for the public links, never published unasked.
+    orcid: orcid ? normalizeOrcid(orcid) : null,
   })
+})
+
+// Connecting another sign-in: take a ticket, sign in the other way, redeem it.
+// Holding a ticket from one login while signed in with the other proves both.
+profileRouter.post('/connect-ticket', async (c) => {
+  return c.json({ ticket: await issueConnectTicket(requireUser(c).id) })
+})
+
+// PUT so that browsers preflight it: a cross-site form must not be able to merge accounts.
+profileRouter.put('/connect', async (c) => {
+  const user = requireUser(c)
+  const body = await c.req.json().catch(() => ({}))
+  const other = await redeemConnectTicket(String(body.ticket ?? ''))
+  if (!other) throw new HttpError(400, 'That request expired. Please try connecting again.')
+  const [live] = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(and(eq(schema.user.id, other), eq(schema.user.deleted, false)))
+  if (!live) throw new HttpError(409, 'The other account no longer exists.')
+  await mergeAccounts(user.id, other)
+  return c.json({ ok: true })
 })
 
 /**

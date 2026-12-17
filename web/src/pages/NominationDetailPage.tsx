@@ -12,6 +12,7 @@ import { PredictionBar } from '@/features/nominations/PredictionBar'
 import { StatusBadge } from '@/features/nominations/StatusBadge'
 import { DefinedTerm } from '@/features/nominations/VerificationBadge'
 import { AvailabilityList } from '@/features/nominations/Availability'
+import { PriorAttempts } from '@/features/nominations/PriorAttempts'
 import { JournalList } from '@/features/nominations/JournalList'
 import { matchJournalTags } from '@/features/nominations/journal-tags'
 import { FORECAST_QUESTION, VERIFICATION_CONFIG } from '@/features/nominations/verification'
@@ -245,10 +246,15 @@ function StudyDetails({ nomination: n }: { nomination: NominationDetail }) {
           <AvailabilityList items={n.availability} links={n.availabilityLinks} />
         </Row>
         {n.dataLocation && (
-          <Row label="Data location">
+          <Row label="Other resources">
             {/* Either a bare repository URL or prose citing several: GFM
                 autolinks both, so no special-casing for the URL-only form. */}
             <RichText className="leading-relaxed">{n.dataLocation}</RichText>
+          </Row>
+        )}
+        {n.doi && (
+          <Row label="Published attempts so far">
+            <PriorAttempts doi={n.doi} />
           </Row>
         )}
         {n.robustnessChecks && (

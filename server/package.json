@@ -16,6 +16,7 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "db:demo": "tsx src/db/demo.ts",
+    "email:test": "tsx src/scripts/test-email.ts",
     "export:data": "tsx src/scripts/export-data.ts",
     "import:issues": "tsx src/scripts/import-github-issues.ts",
     "slack:backfill": "tsx src/scripts/backfill-slack-channels.ts",
@@ -27,10 +28,12 @@
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.9.10",
+    "nodemailer": "^10.6.7",
     "pg": "^8.13.1"
   },
   "devDependencies": {
     "@types/node": "^24.12.3",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.11.10",
     "drizzle-kit": "^0.31.5",
     "tsc-alias": "^1.8.17",

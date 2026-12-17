@@ -11,6 +11,8 @@ import {
   Field,
   type NominationFormValues,
 } from '@/features/nominations/NominationFormFields'
+import { toLinkLists } from '@/features/nominations/links'
+import { PriorAttemptsNotice } from '@/features/nominations/PriorAttempts'
 import { formatReference } from '@/features/nominations/format'
 import { yearError } from '@/features/nominations/reference'
 import { useDebounced } from '@/lib/hooks'
@@ -61,6 +63,7 @@ function loadDraft(): Draft | null {
     const draft = JSON.parse(raw) as Draft
     // A visit where nothing was typed isn't worth "restoring".
     const v = draft.values
+    v.availabilityLinks = toLinkLists(v.availabilityLinks)
     const typed =
       draft.doi.trim() ||
       draft.manual?.title.trim() ||
@@ -253,6 +256,7 @@ export function NominatePage() {
                 onEnterManually={() => setManual(EMPTY_REFERENCE)}
               />
             )}
+            {!noDoi && !duplicateId && doiCandidate(doi) && <PriorAttemptsNotice doi={settledDoi} />}
           </div>
 
           <label className="flex items-center gap-2 text-sm">

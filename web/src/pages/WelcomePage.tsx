@@ -1,6 +1,6 @@
 import { PageBand } from '@/components/layout/PageBand'
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import {
@@ -11,6 +11,7 @@ import {
 import { AvatarEditor } from '@/features/profile/AvatarEditor'
 import { DisplayNameEditor, DISPLAY_NAME_HINT } from '@/features/profile/DisplayNameEditor'
 import { EmailPrefsEditor } from '@/features/profile/EmailPrefsEditor'
+import { ExistingAccountNotice } from '@/features/profile/SignInMethods'
 import { LinksEditor } from '@/features/profile/LinksEditor'
 import { ApiError } from '@/lib/api'
 import { usePageTitle } from '@/lib/page-title'
@@ -25,6 +26,8 @@ const STEPS = ['Name', 'Photo', 'Public profile', 'Notifications'] as const
 export function WelcomePage() {
   usePageTitle('Welcome')
   const navigate = useNavigate()
+  // The page they were heading for when first-time setup stepped in.
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/dashboard'
   const qc = useQueryClient()
   const { data: profile, isLoading } = useProfile()
   const complete = useCompleteOnboarding()
@@ -75,7 +78,7 @@ export function WelcomePage() {
       // Ensure the onboarded flag is fresh before the RequireAuth gate re-reads it,
       // otherwise the stale (onboarded=false) cache bounces us straight back here.
       await qc.refetchQueries({ queryKey: ['profile'] })
-      navigate('/dashboard', { replace: true })
+      navigate(from, { replace: true })
     } catch (e) {
       setStepError(e instanceof ApiError ? e.message : 'Could not finish setup. Please try again.')
     }
@@ -98,6 +101,7 @@ export function WelcomePage() {
         </p>
       </PageBand>
       <div className="max-w-2xl">
+        {step === 0 && <ExistingAccountNotice connected={profile.signInMethods} />}
         {/* A real sequence, so the steps are numbered. */}
         <ol className="grid grid-cols-4 gap-2" aria-label="Setup steps">
           {STEPS.map((label, i) => (
@@ -138,16 +142,24 @@ export function WelcomePage() {
             <div>
               <StepIntro
                 title="Public links"
-                hint="Shown next to your name so collaborators can find and credit you. Add only what you’re happy to share."
+                hint={`Shown next to your name so collaborators can find and credit you. Add only what you’re happy to share.${
+                  profile.orcid && !profile.links.orcid
+                    ? ' We filled in the ORCID iD you signed in with; clear it to keep it private.'
+                    : ''
+                }`}
               />
-              <LinksEditor initial={profile.links} saveRef={stepSaveRef} />
+              <LinksEditor initial={profile.links} orcid={profile.orcid} prefillOrcid saveRef={stepSaveRef} />
             </div>
           )}
           {step === 3 && (
             <div>
               <StepIntro
                 title="Email notifications"
-                hint="We filled in the address you signed in with; any address works. Everything also appears in your dashboard."
+                hint={`${
+                  profile.notificationEmail
+                    ? 'We filled in the address from your sign-in; any address works.'
+                    : 'Your sign-in didn’t share an address. Add one if you want emails.'
+                } Everything also appears in your dashboard.`}
               />
               <EmailPrefsEditor
                 initialEmail={profile.notificationEmail}
@@ -183,7 +195,7 @@ export function WelcomePage() {
                 disabled={complete.isPending || busy}
                 className="btn-primary px-4 py-2"
               >
-                {complete.isPending || savingStep ? 'Finishing…' : 'Go to your dashboard'}
+                {complete.isPending || savingStep ? 'Finishing…' : from === '/dashboard' ? 'Go to your dashboard' : 'Finish'}
               </button>
             ) : (
               <button

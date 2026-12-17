@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import { toLinkLists } from '@/features/nominations/links'
 import { formatReference } from '@/features/nominations/format'
 import { NominationGuidance } from '@/features/nominations/NominationGuidance'
 import { JournalPreview } from '@/features/nominations/NominationFormFields'
@@ -68,7 +69,7 @@ function EditForm({ nomination: n }: { nomination: NominationDetail }) {
     robustnessChecks: n.robustnessChecks,
     designDeviations: n.designDeviations,
     availability: n.availability,
-    availabilityLinks: n.availabilityLinks,
+    availabilityLinks: toLinkLists(n.availabilityLinks),
     replicationWorkshop: n.replicationWorkshop,
     experimentalResearch: n.experimentalResearch,
     computationalResearch: n.computationalResearch,

@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm'
 import { db, schema } from '@/db'
 import { config } from '@/lib/env'
 import { reviewUrl } from '@/lib/email-actions'
+import { escapeHtml, renderEmail, type Email } from '@/lib/email-template'
+import { excerpt } from '@/lib/excerpt'
 import type { NominationMetadata } from '@/types'
 
 /**
@@ -32,7 +34,7 @@ export interface ReviewNomination {
   disciplineOther: string
   verificationType: string
   availability: string[]
-  availabilityLinks: Record<string, string>
+  availabilityLinks: Record<string, string[]>
   justification: string
   dataLocation: string
   robustnessChecks: string
@@ -63,7 +65,7 @@ export async function loadReviewNomination(id: string): Promise<ReviewNomination
     disciplineOther: n.disciplineOther,
     verificationType: n.verificationType,
     availability: (n.availability as string[]) ?? [],
-    availabilityLinks: (n.availabilityLinks as Record<string, string>) ?? {},
+    availabilityLinks: (n.availabilityLinks as Record<string, string[]>) ?? {},
     justification: n.justification,
     dataLocation: n.dataLocation,
     robustnessChecks: n.robustnessChecks,
@@ -73,15 +75,6 @@ export async function loadReviewNomination(id: string): Promise<ReviewNomination
     nominatorUid: n.nominatorUid,
     nominatorName: row.nominatorName,
   }
-}
-
-export function escapeHtml(s: string): string {
-  return s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
 }
 
 interface DetailRow {
@@ -116,14 +109,14 @@ export function nominationDetailRows(n: ReviewNomination): DetailRow[] {
         n.availability
           .map((k) => {
             const label = AVAILABILITY_LABELS[k] ?? k
-            const url = n.availabilityLinks[k]
-            return url ? `${label} (${url})` : label
+            const urls = n.availabilityLinks[k] ?? []
+            return urls.length ? `${label} (${urls.join(', ')})` : label
           })
           .join('; ') || 'Not specified',
     },
     { label: 'Justification', value: n.justification },
   ]
-  if (n.dataLocation) rows.push({ label: 'Data location', value: n.dataLocation })
+  if (n.dataLocation) rows.push({ label: 'Other resources', value: n.dataLocation })
   if (n.robustnessChecks) rows.push({ label: 'Suggested robustness checks', value: n.robustnessChecks })
   if (n.designDeviations) rows.push({ label: 'Suggested design deviations', value: n.designDeviations })
   rows.push({
@@ -150,53 +143,40 @@ export function detailsTableHtml(n: ReviewNomination): string {
   return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:640px;">${nominationDetailRows(n).map(tr).join('')}</table>`
 }
 
+/**
+ * `adminUid` null is for the shared inbox: its readers sign in to decide, since
+ * the one-click links act in the name of a single maintainer.
+ */
 export function buildReviewEmail(
   n: ReviewNomination,
-  adminUid: string,
+  adminUid: string | null,
   opts: { edited: boolean },
-): { subject: string; text: string; html: string } {
+): Email {
   const heading = opts.edited
     ? 'An edited nomination is back in the review queue'
     : 'A new nomination is awaiting review'
-  const subject = `${heading}: ${n.metadata.title || n.doi || 'untitled'}`
-  const approve = reviewUrl(n.id, adminUid, 'approve')
-  const reject = reviewUrl(n.id, adminUid, 'reject')
+  const studyPage = `${config.webAppUrl}/nominations/${n.id}`
   const adminQueue = `${config.webAppUrl}/admin`
+  const hint = adminUid
+    ? 'Both buttons open a confirmation page — rejecting asks for a reason. Prefer the app?'
+    : 'Sign in as a maintainer to approve or reject it.'
 
-  const text = [
-    `${heading}.`,
-    '',
-    ...nominationDetailRows(n).map((r) => `${r.label}: ${r.value}`),
-    '',
-    `Approve: ${approve}`,
-    `Reject: ${reject}`,
-    `Open the moderation queue: ${adminQueue}`,
-    '',
-    `Manage which emails you get, or turn them off: ${config.webAppUrl}/profile`,
-  ].join('\n')
-
-  const btn = (href: string, label: string, bg: string) =>
-    `<a href="${escapeHtml(href)}" style="display:inline-block;padding:10px 22px;margin-right:10px;border-radius:6px;background:${bg};color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">${label}</a>`
-
-  const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#f6f7f4;padding:24px;">
-  <div style="max-width:680px;margin:0 auto;background:#ffffff;border:1px solid #e3e6de;border-radius:10px;padding:28px;">
-    <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6b7263;">Replicate This — moderation</p>
-    <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#1f241c;">${escapeHtml(heading)}</h1>
-    ${detailsTableHtml(n)}
-    <div style="margin-top:24px;">
-      ${btn(approve, 'Approve', '#1a7f4e')}
-      ${btn(reject, 'Reject…', '#b3261e')}
-    </div>
-    <p style="margin:14px 0 0;font-size:12px;color:#6b7263;">
-      Both buttons open a confirmation page — rejecting asks for a reason. Prefer the app?
-      <a href="${escapeHtml(adminQueue)}" style="color:#1a7f4e;">Open the moderation queue</a>.
-    </p>
-    <hr style="margin:22px 0;border:none;border-top:1px solid #e3e6de;">
-    <p style="margin:0;font-size:12px;color:#6b7263;">
-      <a href="${escapeHtml(`${config.webAppUrl}/profile`)}" style="color:#1a7f4e;">Manage which emails you get</a>, or turn them off.
-    </p>
-  </div>
-</div>`
-
-  return { subject, text, html }
+  return renderEmail({
+    subject: `[Replicate This] ${heading}: ${excerpt(n.metadata.title || n.doi || 'untitled', 100)}`,
+    eyebrow: 'Replicate This — moderation',
+    heading,
+    html: detailsTableHtml(n),
+    text: nominationDetailRows(n).map((r) => `${r.label}: ${r.value}`).join('\n'),
+    buttons: adminUid
+      ? [
+          { label: 'Approve', href: reviewUrl(n.id, adminUid, 'approve') },
+          { label: 'Reject', href: reviewUrl(n.id, adminUid, 'reject'), danger: true },
+        ]
+      : [{ label: 'Review this nomination', href: studyPage }],
+    note: {
+      html: `${hint} <a href="${escapeHtml(adminQueue)}" style="color:#1a7f4e;">Open the moderation queue</a>.`,
+      text: `${hint} Open the moderation queue: ${adminQueue}`,
+    },
+    manageLink: adminUid !== null,
+  })
 }

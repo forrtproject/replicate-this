@@ -27,7 +27,7 @@ export function RequireAuth({
 
   // New users are sent through the walkthrough once before anything else.
   if (profile && !profile.onboarded && location.pathname !== '/welcome') {
-    return <Navigate to="/welcome" replace />
+    return <Navigate to="/welcome" state={{ from: location.pathname + location.search }} replace />
   }
 
   if (role && (session.user as { role?: string }).role !== role) {

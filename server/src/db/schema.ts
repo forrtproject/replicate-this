@@ -41,7 +41,7 @@ export const user = pgTable(
     // Opt-in only — never populated from the provider.
     links: jsonb('links').notNull().default({}),
     // Address for email notifications. Seeded from the provider at sign-up
-    // (blank for ORCID, which exposes none) and editable in the profile — never
+    // (blank for ORCID users with no public verified email) and editable in the profile — never
     // the login email, which stays a pseudonymous dummy.
     notificationEmail: text('notification_email').notNull().default(''),
     // Which notification categories to email (EMAIL_PREF_KEYS → boolean). All on
@@ -140,10 +140,10 @@ export const nominations = pgTable('nominations', {
   // What the nominator says is openly available: data, code, materials, etc.
   // Array of keys from AVAILABILITY_KEYS.
   availability: jsonb('availability').notNull().default([]),
-  // Optional URL per availability item, e.g. { open_data: "https://osf.io/…" }.
+  // Optional URLs per availability item, e.g. { open_data: ["https://osf.io/…"] }.
   availabilityLinks: jsonb('availability_links').notNull().default({}),
   justification: text('justification').notNull(),
-  // Where the original data/code live (for reproductions) — e.g. Zenodo/OSF.
+  // Shown as "Other resources": free text or links beyond availability_links.
   dataLocation: text('data_location').notNull().default(''),
   // Suggested alternative specifications / robustness checks.
   robustnessChecks: text('robustness_checks').notNull().default(''),

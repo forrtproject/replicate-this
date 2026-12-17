@@ -65,7 +65,7 @@ function waitForToken(popup: Window, authOrigin: string, nonce: string): Promise
       const data = event.data as { type?: string; nonce?: string; token?: string; error?: { code?: string; description?: string } }
       if (data?.type !== 'better-auth:oauth-popup' || data.nonce !== nonce) return
       if (data.error) {
-        settle({ status: 'error', message: data.error.description || data.error.code || 'Sign-in failed.' })
+        settle({ status: 'error', message: data.error.code === 'access_denied' ? 'Sign-in was cancelled.' : 'Sign-in didn’t work. Please try again.' })
         return
       }
       if (typeof data.token === 'string' && data.token) {

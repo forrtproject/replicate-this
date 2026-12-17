@@ -8,7 +8,10 @@ import {
   type NominationMetadata,
 } from '@/types'
 import { fetchDoiMetadata, normalizeDoi, DoiLookupError } from '@/lib/crossref'
-import { notify, notifyMaintainers } from '@/lib/notify'
+import { parseAvailabilityLinks } from '@/lib/availability-links'
+import { LinkError } from '@/lib/profile-links'
+import { alertReviewNeeded } from '@/lib/admin-alerts'
+import { notify } from '@/lib/notify'
 import {
   listPublicNominations,
   getNominationDetail,
@@ -122,16 +125,12 @@ function parseNominationFields(body: Record<string, unknown>) {
       )
     : []
 
-  // Optional URL per available item; keep only valid http(s) links for chosen keys.
-  const rawLinks = (body.availabilityLinks ?? {}) as Record<string, unknown>
-  const availabilityLinks: Record<string, string> = {}
-  for (const key of availability as string[]) {
-    const url = String(rawLinks[key] ?? '').trim()
-    if (!url) continue
-    if (!/^https?:\/\/.+/i.test(url)) {
-      throw new HttpError(400, `The link for “${key}” must be a full http(s) URL.`)
-    }
-    availabilityLinks[key] = url
+  let availabilityLinks: Record<string, string[]>
+  try {
+    availabilityLinks = parseAvailabilityLinks(body.availabilityLinks, availability)
+  } catch (err) {
+    if (err instanceof LinkError) throw new HttpError(400, err.message)
+    throw err
   }
 
   if (!DISCIPLINES.includes(discipline as never)) {
@@ -239,7 +238,7 @@ nominationsRouter.post('/', async (c) => {
     .values({ nominationId: inserted.id, userUid: user.id })
     .onConflictDoNothing()
 
-  await notifyMaintainers('new_nomination', { nominationId: inserted.id, doi })
+  await alertReviewNeeded('new_nomination', { id: inserted.id, doi })
 
   return c.json({ id: inserted.id }, 201)
 })
@@ -309,7 +308,7 @@ nominationsRouter.patch('/:id', async (c) => {
       ])
     }
   } else {
-    await notifyMaintainers('nomination_edited', { nominationId: id, doi: existing.doi })
+    await alertReviewNeeded('nomination_edited', { id, doi: existing.doi })
   }
 
   return c.json({ ok: true })

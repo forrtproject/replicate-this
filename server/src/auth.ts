@@ -9,6 +9,8 @@ import { deterministicEmail } from '@/lib/crypto'
 import { initialDisplayName } from '@/lib/pseudonym'
 import { notify } from '@/lib/notify'
 import { stripOAuthTokens } from '@/lib/oauth-tokens'
+import { reconcileOrcidLogin } from '@/lib/account-merge'
+import { bareOrcid, fetchVerifiedOrcidEmails } from '@/lib/orcid'
 import { defaultEmailPrefs } from '@/types'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -55,6 +57,7 @@ function takeSignupProfile(key: string): SignupProfile | null {
  * Replace the OAuth profile with a stripped user. `basis` is the value the dummy
  * login email is derived from — the real email for Google/GitHub (so the same
  * person links across providers), or the ORCID iD when no email is exposed.
+ * `loginEmail` overrides the derived dummy when the account is already known.
  * Runs in mapProfileToUser, i.e. BEFORE Better Auth's existing-user lookup, so the
  * dummy email is what it matches on — which is what makes account linking work.
  *
@@ -62,8 +65,12 @@ function takeSignupProfile(key: string): SignupProfile | null {
  * the profile name becomes the new account's starting display name (see
  * `rememberSignupProfile`); the login email itself stays a dummy either way.
  */
-function anonymize(basis: string | null | undefined, profileName?: string | null) {
-  const email = deterministicEmail(basis || randomUUID(), config.emailPepper)
+function anonymize(
+  basis: string | null | undefined,
+  profileName?: string | null,
+  loginEmail?: string,
+) {
+  const email = loginEmail ?? deterministicEmail(basis || randomUUID(), config.emailPepper)
   const real = basis?.trim().toLowerCase() ?? ''
   rememberSignupProfile(email, EMAIL_RE.test(real) ? real : '', profileName?.trim() ?? '')
   return {
@@ -72,6 +79,21 @@ function anonymize(basis: string | null | undefined, profileName?: string | null
     email,
     emailVerified: true,
     image: null,
+  }
+}
+
+async function anonymizeOrcid(p: any) {
+  const name = p?.name || [p?.given_name, p?.family_name].filter(Boolean).join(' ')
+  const orcid = bareOrcid(p?.sub)
+  if (!orcid) return anonymize(p?.sub, name)
+  const emails = await fetchVerifiedOrcidEmails(orcid)
+  const basis = emails[0] ?? orcid
+  try {
+    return anonymize(basis, name, await reconcileOrcidLogin(orcid, emails))
+  } catch (err) {
+    // Sign-in still works unmerged; the next ORCID sign-in tries again.
+    console.error('[auth] could not reconcile ORCID accounts', err)
+    return anonymize(basis, name)
   }
 }
 
@@ -118,11 +140,7 @@ const orcidConfig = enabledProviders.orcid
         clientSecret: config.orcid.clientSecret,
         discoveryUrl: 'https://orcid.org/.well-known/openid-configuration',
         scopes: ['openid'],
-        mapProfileToUser: (p: any) =>
-          anonymize(
-            p?.sub,
-            p?.name || [p?.given_name, p?.family_name].filter(Boolean).join(' '),
-          ),
+        mapProfileToUser: anonymizeOrcid,
       },
     ]
   : []
@@ -135,6 +153,9 @@ export const auth = betterAuth({
   secret: config.betterAuthSecret,
   basePath: '/api/auth',
   trustedOrigins: config.webOrigins,
+
+  // Cancelled or failed sign-ins return to our page, not Better Auth's own.
+  onAPIError: { errorURL: `${config.webAppUrl}/sign-in` },
 
   database: drizzleAdapter(db, {
     provider: 'pg',
@@ -158,8 +179,8 @@ export const auth = betterAuth({
    * (which enforces uniqueness), so Better Auth's own update path drops them.
    *
    * `after` seeds the notification settings a new account starts with: the
-   * address from the provider (blank for ORCID, which exposes none — those users
-   * enter one in their profile) and every email category switched on. Written
+   * address from the provider (for ORCID, a verified public one if there is any;
+   * otherwise blank, to be entered in the profile) and every email category switched on. Written
    * directly rather than through `before`, since these are our own columns and
    * not part of Better Auth's user model. It also leaves a welcome message in
    * the in-app inbox.

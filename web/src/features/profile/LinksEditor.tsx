@@ -13,13 +13,21 @@ import { useUpdateLinks } from './api'
  */
 export function LinksEditor({
   initial,
+  orcid = null,
+  prefillOrcid = false,
   saveRef,
 }: {
   initial: ProfileLinks
+  /** The iD they sign in with, offered while the ORCID field is empty. */
+  orcid?: string | null
+  /** Start with it filled in (still unsaved) instead of behind a button. */
+  prefillOrcid?: boolean
   saveRef?: RefObject<(() => Promise<boolean>) | null>
 }) {
   const update = useUpdateLinks()
-  const [links, setLinks] = useState<ProfileLinks>(initial)
+  const [links, setLinks] = useState<ProfileLinks>(() =>
+    prefillOrcid && orcid && !initial.orcid ? { ...initial, orcid } : initial,
+  )
   // Extra profiles shown as fields: the ones already filled in, plus any added.
   const [shown, setShown] = useState<ProfileLinkKey[]>(() =>
     PROFILE_LINKS.filter((l) => !l.primary && initial[l.key]).map((l) => l.key),
@@ -104,6 +112,16 @@ export function LinksEditor({
           )}
         </label>
       ))}
+
+      {orcid && !links.orcid?.trim() && (
+        <button
+          type="button"
+          onClick={() => set('orcid', orcid)}
+          className="text-sm font-medium text-brand-deep underline"
+        >
+          Use the ORCID iD you sign in with ({orcid.replace('https://orcid.org/', '')})
+        </button>
+      )}
 
       {addable.length > 0 && (
         <label className="block pt-1">

@@ -57,17 +57,15 @@ inquiriesRouter.post('/:nominationId', async (c) => {
       userUid: uid,
       type: 'new_inquiry',
       data: { nominationId, senderToken: user.id.slice(0, 8) },
+      email: { actorUid: user.id, quote: content },
     })),
   )
 
   // Alert admins for moderation oversight of user-posted messages.
   await alertAdmins({
     type: 'moderation_new_inquiry',
-    subject: 'New message posted on a nomination',
-    body:
-      `A new inquiry was posted on nomination ${nominationId} by ` +
-      `researcher #${user.id.slice(0, 8)}:\n\n${content}`,
     data: { nominationId, senderToken: user.id.slice(0, 8) },
+    email: { actorUid: user.id, quote: content },
   })
 
   return c.json({ ok: true }, 201)

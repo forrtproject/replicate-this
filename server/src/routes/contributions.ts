@@ -122,18 +122,26 @@ contributionsRouter.post('/:nominationId', async (c) => {
       set: { message },
     })
 
-  if (nomination.nominatorUid) {
-    await notify([
-      {
-        userUid: nomination.nominatorUid,
-        type: 'new_contribution',
-        data: { nominationId, contributorToken: user.id.slice(0, 8) },
-      },
-    ])
-  }
-  await notifySubscribers(nominationId, 'watched_contribution', {}, [user.id, nomination.nominatorUid])
-
   if (isNewJoin) {
+    const email = { actorUid: user.id, quote: message }
+    if (nomination.nominatorUid) {
+      await notify([
+        {
+          userUid: nomination.nominatorUid,
+          type: 'new_contribution',
+          data: { nominationId, contributorToken: user.id.slice(0, 8) },
+          email,
+        },
+      ])
+    }
+    await notifySubscribers(
+      nominationId,
+      'watched_contribution',
+      {},
+      [user.id, nomination.nominatorUid],
+      email,
+    )
+
     // Auto-subscribe the new member to the study they just joined.
     await db
       .insert(schema.subscriptions)
@@ -150,6 +158,7 @@ contributionsRouter.post('/:nominationId', async (c) => {
         userUid: uid,
         type: 'team_member_joined',
         data: { nominationId, contributorToken: user.id.slice(0, 8) },
+        email,
       })),
     )
 
