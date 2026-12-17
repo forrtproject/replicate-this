@@ -1,5 +1,5 @@
-import { cloneElement, useId } from 'react'
-import { X } from 'lucide-react'
+import { cloneElement, useEffect, useId, useRef } from 'react'
+import { Link2, Plus, X } from 'lucide-react'
 import {
   DISCIPLINES,
   AVAILABILITY_OPTIONS,
@@ -258,45 +258,79 @@ function LinkInputs({
   onChange: (links: string[]) => void
 }) {
   const rows = links.length > 0 ? links : ['']
+  const labelId = useId()
+  const inputs = useRef<(HTMLInputElement | null)[]>([])
+  const focusNext = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (focusNext.current === null) return
+    inputs.current[focusNext.current]?.focus()
+    focusNext.current = null
+  }, [links])
+
+  function add() {
+    const blank = rows.findIndex((r) => !r.trim())
+    if (blank !== -1) {
+      inputs.current[blank]?.focus()
+      return
+    }
+    focusNext.current = rows.length
+    onChange([...rows, ''])
+  }
+
+  function remove(i: number) {
+    focusNext.current = Math.max(0, i - 1)
+    onChange(rows.filter((_, j) => j !== i))
+  }
+
   return (
-    <div className="mt-1.5 space-y-2 pl-6">
-      {rows.map((url, i) => (
-        <div key={i} className="flex items-end gap-2">
-          <label className="block min-w-0 flex-1">
-            <span className="mb-1 block text-xs font-medium">
-              {i === 0 ? `Link to ${label}` : `Link ${i + 1} to ${label}`}{' '}
-              <span className="font-normal text-muted-foreground">(optional)</span>
-            </span>
+    <div role="group" aria-labelledby={labelId} className="mt-2 pl-6">
+      <p id={labelId} className="mb-1 text-xs font-medium">
+        {multiple ? 'Links' : 'Link'} to {label}{' '}
+        <span className="font-normal text-muted-foreground">(optional)</span>
+      </p>
+      <div className="divide-y divide-line rounded-lg border border-input bg-card">
+        {rows.map((url, i) => (
+          <div
+            key={i}
+            className="flex items-center outline-ring has-[input:focus]:rounded-[7px] has-[input:focus]:outline-2"
+          >
+            <Link2 className="ml-3 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             <input
+              ref={(el) => {
+                inputs.current[i] = el
+              }}
               type="url"
               value={url}
               onChange={(e) => onChange(rows.map((r, j) => (j === i ? e.target.value : r)))}
               placeholder="https://"
-              className="input"
+              aria-label={rows.length > 1 ? `Link ${i + 1} to ${label}` : `Link to ${label}`}
+              className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base outline-none sm:h-10 sm:text-sm"
             />
-          </label>
-          {rows.length > 1 && (
-            <button
-              type="button"
-              onClick={() => onChange(rows.filter((_, j) => j !== i))}
-              aria-label={`Remove link ${i + 1} to ${label}`}
-              className="mb-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-destructive"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          )}
-        </div>
-      ))}
-      {multiple && rows.length < MAX_LINKS && (
-        <button
-          type="button"
-          onClick={() => onChange([...rows, ''])}
-          disabled={!rows[rows.length - 1].trim()}
-          className="text-sm font-medium text-brand-deep underline disabled:text-muted-foreground disabled:no-underline"
-        >
-          Add another link to {label}
-        </button>
-      )}
+            {(rows.length > 1 || url) && (
+              <button
+                type="button"
+                onClick={() => remove(i)}
+                aria-label={rows.length > 1 ? `Remove link ${i + 1} to ${label}` : `Clear link to ${label}`}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:h-10 sm:w-10"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </div>
+        ))}
+        {multiple && rows.length < MAX_LINKS && (
+          <button
+            type="button"
+            onClick={add}
+            aria-label={`Add another link to ${label}`}
+            className="flex h-11 w-full items-center gap-2.5 rounded-b-[7px] bg-row-hover px-3 text-sm font-medium text-brand transition-colors hover:bg-brand-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:h-10"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden />
+            Add another link
+          </button>
+        )}
+      </div>
     </div>
   )
 }
