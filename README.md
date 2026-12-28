@@ -84,7 +84,7 @@ Both deploy from `main` through GitHub Actions:
 | `server` | `npm run dev` / `build` / `start` | run / compile / serve the API |
 | `server` | `npm run db:generate` / `db:migrate` | create / apply Drizzle migrations |
 | `server` | `npm run db:seed` / `db:demo` / `make-admin` | sample data; grant the maintainer role |
-| `server` | `npm test` | unit tests (email hashing, email-action tokens, OAuth token scrubbing, profile links, Crossref, Slack) |
+| `server` | `npm test` | unit tests (email hashing, email-action tokens, OAuth token scrubbing, profile links, Crossref, Slack, retractions, PubPeer) |
 | `server` | `npm run export:data` | write the public registry export |
 | `web` | `npm run dev` / `dev:remote` / `build` | run locally / run against the deployed API / build |
 | `web` | `npm test` / `lint` | component and logic tests / ESLint |
@@ -95,6 +95,7 @@ Implemented:
 - sign-in with Google, GitHub or ORCID, with linked accounts and display names;
 - combining several sign-ins into one account;
 - published replications and reproductions of a study, from FORRT's FLoRA;
+- retractions and expressions of concern from Retraction Watch, and links to PubPeer comments;
 - public researcher profiles;
 - nominations by DOI with a live lookup (Crossref, then doi.org, then manual entry), and nominations for papers with no DOI;
 - the public registry, with search, filters and sorting;

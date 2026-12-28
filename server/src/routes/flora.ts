@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { normalizeDoi } from '@/lib/crossref'
+import { requireDoi } from '@/lib/doi-param'
 import { fetchFloraAttempts } from '@/lib/flora'
 import { HttpError, type AppEnv } from '@/middleware/auth'
 
@@ -7,8 +7,7 @@ export const floraRouter = new Hono<AppEnv>()
 
 // Published replications and reproductions of a paper, from FORRT's FLoRA.
 floraRouter.get('/', async (c) => {
-  const doi = normalizeDoi(String(c.req.query('doi') ?? ''))
-  if (doi.length > 300 || !/^10\.\d{4,9}\/\S+$/.test(doi)) throw new HttpError(400, 'A valid DOI is required.')
+  const doi = requireDoi(c)
   try {
     return c.json({ attempts: await fetchFloraAttempts(doi) })
   } catch (err) {

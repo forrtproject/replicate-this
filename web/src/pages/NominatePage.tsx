@@ -13,6 +13,7 @@ import {
 } from '@/features/nominations/NominationFormFields'
 import { toLinkLists } from '@/features/nominations/links'
 import { PriorAttemptsNotice } from '@/features/nominations/PriorAttempts'
+import { PaperRecordNotice } from '@/features/nominations/PaperRecord'
 import { formatReference } from '@/features/nominations/format'
 import { yearError } from '@/features/nominations/reference'
 import { useDebounced } from '@/lib/hooks'
@@ -256,7 +257,12 @@ export function NominatePage() {
                 onEnterManually={() => setManual(EMPTY_REFERENCE)}
               />
             )}
-            {!noDoi && !duplicateId && doiCandidate(doi) && <PriorAttemptsNotice doi={settledDoi} />}
+            {!noDoi && !duplicateId && doiCandidate(doi) && (
+              <>
+                <PaperRecordNotice doi={settledDoi} />
+                <PriorAttemptsNotice doi={settledDoi} />
+              </>
+            )}
           </div>
 
           <label className="flex items-center gap-2 text-sm">
