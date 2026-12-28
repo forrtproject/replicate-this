@@ -277,7 +277,6 @@ everything except `/api/auth/*` (Better Auth) and `/api/email-actions/*`
 | `/api/researchers` | `GET /:token` public profile by 8-char researcher token: name, avatar, links, public nominations and contributions |
 | `/api/flora` | `GET /?doi=` published replications and reproductions of a paper, from FORRT's FLoRA API (cached 6 h) |
 | `/api/retractions` | `GET /?doi=` the paper's retraction or expression of concern, from Retraction Watch (list refreshed daily) |
-| `/api/pubpeer` | `GET /?doi=` PubPeer comment count and thread link (cached 6 h) |
 | `/api/subscriptions` | `POST /:id/toggle` watch |
 | `/api/updates` | `GET /:id` timeline · `POST /:id` post update (+ completion request) |
 | `/api/inquiries` | `POST /:id` message the team |
@@ -366,7 +365,9 @@ out. If a refresh fails, the previous list stays in use. **Moving or renaming th
 file in `forrt-ore` breaks this check.**
 
 ### PubPeer
-`server/src/lib/pubpeer.ts` uses the same PubPeer endpoint and developer key as
+The browser calls PubPeer directly (`web/src/features/nominations/pubpeer.ts`), not
+through our API: PubPeer limits requests per IP address, and lookups from the
+production server failed. It uses the same endpoint and developer key as
 FORRT ORE to get a paper's comment count and thread link. Comments by FORRT itself
 are not counted, and Statcheck's automated comments are labelled as such.
 
@@ -401,6 +402,8 @@ No workflow in `.github/workflows/` runs it at present, so it is run by hand.
   user can change or remove all three.
 - **Transient PII:** the Slack-account email (§ 6) is forwarded to Slack's API
   and never persisted.
+- **PubPeer** receives the visitor's IP address and the paper's DOI, because the
+  browser calls it directly (§ 6).
 - **Account deletion** is a soft delete: credentials severed, PII cleared,
   name → "Deleted account"; contributions/comments/votes remain under the
   tombstone so threads stay coherent.
@@ -458,7 +461,7 @@ takes it from the `VITE_API_ORIGIN` Actions variable, falling back for now to
   with `npx tsx src/scripts/dev-sessions.ts` in `server/` (dev only); usage is
   in the script header.
 - **Tests:** `npm test` in `server/` (email hashing, email-action tokens, OAuth
-  token scrubbing, profile links, Crossref, Slack client, retractions, PubPeer) and in `web/` (status
+  token scrubbing, profile links, Crossref, Slack client, retractions) and in `web/` (PubPeer, status
   labels, journal tags, search, forecast wording, year rule, pending actions,
   Markdown rendering, formatting).
 - **`.env` is read once at startup.** Restart the API after editing it.

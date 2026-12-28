@@ -4,6 +4,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
+import { fetchPubPeer } from './pubpeer'
 import { api } from '@/lib/api'
 import type { NominationDetail, NominationMetadata, NominationSummary } from '@/types'
 
@@ -191,12 +192,6 @@ export interface RetractionNotice {
   url: string | null
 }
 
-export interface PubPeerThread {
-  comments: number
-  statcheck: 'none' | 'some' | 'all'
-  url: string
-}
-
 export function useRetractionNotice(doi: string | null) {
   return useQuery({
     queryKey: ['retractions', doi?.toLowerCase()],
@@ -209,8 +204,9 @@ export function useRetractionNotice(doi: string | null) {
 export function usePubPeer(doi: string | null) {
   return useQuery({
     queryKey: ['pubpeer', doi?.toLowerCase()],
-    queryFn: () => api.get<{ thread: PubPeerThread | null }>(`/pubpeer?doi=${encodeURIComponent(doi!)}`),
+    queryFn: () => fetchPubPeer(doi!),
     enabled: !!doi,
+    retry: false,
     staleTime: 60 * 60_000,
   })
 }

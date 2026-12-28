@@ -3,18 +3,22 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { PaperRecord, PaperRecordNotice } from './PaperRecord'
+import * as pubpeerApi from './pubpeer'
 
 const thread = { comments: 1, statcheck: 'none', url: 'https://pubpeer.com/publications/ABC' }
 const retraction = { kind: 'retraction', url: 'https://doi.org/10.1234/notice' }
 
 function show(ui: React.ReactNode, answers: { notice?: unknown; thread?: unknown }) {
-  const get = vi.spyOn(api, 'get').mockImplementation(async (path: string) => {
-    const key = path.startsWith('/retractions') ? 'notice' : 'thread'
-    if (!(key in answers)) throw new Error('down')
-    return { [key]: answers[key] } as never
+  vi.spyOn(api, 'get').mockImplementation(async () => {
+    if (!('notice' in answers)) throw new Error('down')
+    return { notice: answers.notice } as never
+  })
+  const pubpeer = vi.spyOn(pubpeerApi, 'fetchPubPeer').mockImplementation(async () => {
+    if (!('thread' in answers)) throw new Error('down')
+    return answers.thread as never
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return { get, ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>) }
+  return { pubpeer, ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>) }
 }
 
 afterEach(() => {
@@ -34,6 +38,12 @@ describe('PaperRecord', () => {
     expect(await screen.findByText(/couldn’t be checked/)).toBeTruthy()
     expect(screen.queryByText(/No retraction/)).toBeNull()
     expect(await screen.findByText('1 comment on PubPeer')).toBeTruthy()
+  })
+
+  it('still shows the retraction when PubPeer fails', async () => {
+    show(<PaperRecord doi="10.1234/x" />, { notice: retraction })
+    expect(await screen.findByText(/PubPeer couldn’t be reached/)).toBeTruthy()
+    expect(await screen.findByText(/has been retracted/)).toBeTruthy()
   })
 
   it('labels automated Statcheck comments', async () => {
@@ -56,8 +66,8 @@ describe('PaperRecord', () => {
 
 describe('PaperRecordNotice', () => {
   it('stays silent when nothing is listed', async () => {
-    const { get, container } = show(<PaperRecordNotice doi="10.1234/x" />, { notice: null, thread: null })
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+    const { pubpeer, container } = show(<PaperRecordNotice doi="10.1234/x" />, { notice: null, thread: null })
+    await waitFor(() => expect(pubpeer).toHaveBeenCalled())
     expect(container.innerHTML).toBe('')
   })
 

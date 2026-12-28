@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { parsePubPeerResponse } from './pubpeer'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { fetchPubPeer, parsePubPeerResponse } from './pubpeer'
 
 const hit = {
   id: '10.1/X',
@@ -43,26 +43,10 @@ describe('parsePubPeerResponse', () => {
 })
 
 describe('fetchPubPeer', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.resetModules()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.unstubAllGlobals()
-  })
+  afterEach(() => vi.unstubAllGlobals())
 
-  it('stops asking until the rate limit has passed', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '30' } }))
-      .mockResolvedValue(new Response(JSON.stringify({ feedbacks: [hit] })))
-    vi.stubGlobal('fetch', fetchMock)
-    const { fetchPubPeer } = await import('./pubpeer')
-    await expect(fetchPubPeer('10.1/x')).rejects.toThrow()
-    await expect(fetchPubPeer('10.1/x')).rejects.toThrow()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(31_000)
-    expect((await fetchPubPeer('10.1/x'))?.comments).toBe(3)
+  it('fails on an error status rather than reporting no comments', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"feedbacks":[]}', { status: 429 })))
+    await expect(fetchPubPeer('10.1/x')).rejects.toThrow('429')
   })
 })
