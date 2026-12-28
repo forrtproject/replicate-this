@@ -472,6 +472,15 @@ takes it from the `VITE_API_ORIGIN` Actions variable, falling back for now to
 
 Behaviour that spans pages, and where it lives in `web/src`:
 
+- **Public pages are prerendered.** GitHub Pages has no server rendering, so
+  `scripts/prerender.mjs` writes an HTML file for the list, each moderated
+  nomination, the guidelines and the Code of Conduct, plus `sitemap.xml`
+  (`prerender.tsx`; titles and descriptions in `lib/seo.ts`). Each file carries
+  its data (`lib/snapshot.ts`), shown until the live data loads. Pending
+  nominations and nominator names are left out. Any other route gets
+  `404.html`, which starts the app. A new nomination has no page of its own
+  until the next deploy or daily rebuild. The build fails if the API is down or
+  empty, which leaves the live site as it was.
 - **Registry state in the URL.** Search (`q`), filters (`discipline`,
   `status`, `journal`) and sort (`sort`) are query parameters
   (`pages/RegistryPage.tsx`), so a filtered view can be shared and survives a
@@ -481,7 +490,8 @@ Behaviour that spans pages, and where it lives in `web/src`:
   back link returns to it through history, so the scroll position is restored
   too.
 - **Page changes are announced.** Every page sets its tab title
-  (`lib/page-title.ts`). On a change of path, `RouteAnnouncer` moves focus to
+  (`lib/page-title.ts`), and pages without a description are marked `noindex`.
+  On a change of path, `RouteAnnouncer` moves focus to
   `<main>` (or, going Back, to the link that was used) and reads the new title
   to screen readers. Query-string changes, such as typing in search, are
   ignored.

@@ -6,14 +6,16 @@ import { usePageTitle } from '@/lib/page-title'
 export function DocPage({
   src,
   title,
+  description,
   footer,
 }: {
   src: string
   title: string
+  description: string
   /** Next steps shown after the document. */
   footer?: React.ReactNode
 }) {
-  usePageTitle(title)
+  usePageTitle(title, description)
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16">
       <PageBand bleed>

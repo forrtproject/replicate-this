@@ -26,20 +26,26 @@ import { CommentsSection } from '@/features/comments/CommentsSection'
 import { ApiError } from '@/lib/api'
 import { formatDate } from '@/lib/dates'
 import { usePageTitle } from '@/lib/page-title'
+import { isIndexable, nominationDescription, nominationTitle } from '@/lib/seo'
 import { PageBand } from '@/components/layout/PageBand'
 import type { NominationDetail } from '@/types'
 
 export function NominationDetailPage() {
   const { id = '' } = useParams()
-  const { data: n, isLoading, isError, error } = useNomination(id)
-  usePageTitle(isLoading ? undefined : n ? n.metadata.title || n.doi || 'Nomination' : 'Nomination not found')
+  const { data, isLoading, error } = useNomination(id)
+  const removed = error instanceof ApiError && error.status === 404
+  const n = removed ? undefined : data
+  usePageTitle(
+    isLoading ? undefined : n ? nominationTitle(n) : 'Nomination not found',
+    n && isIndexable(n) ? nominationDescription(n) : undefined,
+  )
   const { data: session } = useSession()
   const isMaintainer = (session?.user as { role?: string } | undefined)?.role === 'maintainer'
 
   if (isLoading) {
     return <p className="mx-auto max-w-5xl px-4 py-20 text-sm text-muted-foreground">Loading…</p>
   }
-  if (isError || !n) {
+  if (!n) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-20">
         <h1 className="font-display text-[2rem] font-semibold">Nomination not found</h1>

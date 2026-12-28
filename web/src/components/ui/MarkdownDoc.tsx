@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { withBase } from '@/lib/config'
+import { snapshot } from '@/lib/snapshot'
 
 // Embedded inside another page, the document's headings drop one level so the
 // host page keeps its single <h1>.
@@ -17,7 +18,7 @@ const NESTED_HEADINGS = {
  * Pass `nested` when it sits inside a page that has its own heading.
  */
 export function MarkdownDoc({ src, nested = false }: { src: string; nested?: boolean }) {
-  const [content, setContent] = useState<string | null>(null)
+  const [content, setContent] = useState<string | null>(() => snapshot().docs?.[src] ?? null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {

@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 import { fetchPubPeer } from './pubpeer'
 import { api } from '@/lib/api'
+import { snapshot } from '@/lib/snapshot'
 import type { NominationDetail, NominationMetadata, NominationSummary } from '@/types'
 
 export const nominationKeys = {
@@ -19,6 +20,8 @@ export function useNominations() {
   return useQuery({
     queryKey: nominationKeys.list(),
     queryFn: () => api.get<{ nominations: NominationSummary[] }>('/nominations'),
+    initialData: () => snapshot().list,
+    initialDataUpdatedAt: 0,
     select: (d) => d.nominations,
   })
 }
@@ -27,6 +30,11 @@ export function useNomination(id: string) {
   return useQuery({
     queryKey: nominationKeys.detail(id),
     queryFn: () => api.get<{ nomination: NominationDetail }>(`/nominations/${id}`),
+    initialData: () => {
+      const detail = snapshot().detail
+      return detail?.nomination.id === id ? detail : undefined
+    },
+    initialDataUpdatedAt: 0,
     select: (d) => d.nomination,
   })
 }

@@ -6,6 +6,9 @@ on:
     paths:
       - 'web/**'
       - '.github/workflows/deploy.yml'
+  # Nominations are baked into static pages, so rebuild daily to pick up new ones.
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -60,7 +63,7 @@ jobs:
           esac
 
       - name: Build
-        run: npm run build
+        run: npm run build:pages
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

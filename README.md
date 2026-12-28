@@ -71,7 +71,9 @@ Both deploy from `main` through GitHub Actions:
 - **Web** (`.github/workflows/deploy.yml`): static build published to GitHub
   Pages at `https://forrt.org/replicate-this`. The API address is baked in at
   build time from the `VITE_API_ORIGIN` Actions variable, falling back for now
-  to `https://api-replicate-this.keeganvaz.in`.
+  to `https://api-replicate-this.keeganvaz.in`. Public pages are prerendered from
+  that API (`npm run build:pages`), on every deploy and once a day; see
+  [SYSTEM.md § 10](docs/SYSTEM.md#10-web-app-behaviour).
 - **API** (`.github/workflows/deploy-api.yml`): tested and built in CI, copied
   to the aaPanel server over SSH, then `server/deploy-post.sh` installs
   dependencies, **runs pending migrations** and restarts the process under PM2.
@@ -87,6 +89,7 @@ Both deploy from `main` through GitHub Actions:
 | `server` | `npm test` | unit tests (email hashing, email-action tokens, OAuth token scrubbing, profile links, Crossref, Slack, retractions) |
 | `server` | `npm run export:data` | write the public registry export |
 | `web` | `npm run dev` / `dev:remote` / `build` | run locally / run against the deployed API / build |
+| `web` | `npm run build:pages` | build, then prerender public pages and the sitemap (needs `VITE_API_ORIGIN`) |
 | `web` | `npm test` / `lint` | component and logic tests / ESLint |
 
 ## Status

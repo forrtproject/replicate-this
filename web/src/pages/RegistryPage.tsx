@@ -9,7 +9,8 @@ import { matchesSearch } from '@/features/nominations/search'
 import { useDebounced } from '@/lib/hooks'
 import { DISCIPLINES, type NominationStatus, type NominationSummary } from '@/types'
 import { usePageTitle } from '@/lib/page-title'
-import { useSession } from '@/lib/auth-client'
+import { PAGES } from '@/lib/seo'
+import { hasStoredSession, useSession } from '@/lib/auth-client'
 import { PageBand } from '@/components/layout/PageBand'
 import { SlantedBlock } from '@/components/layout/SlantedBlock'
 import { withBase } from '@/lib/config'
@@ -43,7 +44,7 @@ type SortKey = keyof typeof SORTS
 const STATUSES: NominationStatus[] = ['pending', 'approved', 'in_progress', 'completed', 'published']
 
 export function RegistryPage() {
-  usePageTitle('Nominations')
+  usePageTitle(PAGES.nominations.title, PAGES.nominations.description)
   const { data: session, isPending: sessionPending } = useSession()
   const { data: nominations, isLoading, isError, error } = useNominations()
   // Search, filters and sort live in the URL, so they survive opening a
@@ -95,8 +96,8 @@ export function RegistryPage() {
   const announced = useDebounced(isLoading ? '' : resultText, 600)
 
   // The introduction is for first-time, signed-out visitors browsing the whole
-  // list. Signed in, loading the session, or mid-search, the results come first.
-  const showIntro = !sessionPending && !session && !filtering
+  // list. Signed in, probably signed in, or mid-search, the results come first.
+  const showIntro = !session && !filtering && !(sessionPending && hasStoredSession())
 
   return (
     <div>
@@ -253,7 +254,7 @@ export function RegistryPage() {
         </div>
 
         {isLoading && <Placeholder>Loading nominations…</Placeholder>}
-        {isError && (
+        {isError && !nominations && (
           <Placeholder>{(error as Error)?.message ?? 'Could not load nominations.'}</Placeholder>
         )}
         {!isLoading && !isError && filtered.length === 0 && (

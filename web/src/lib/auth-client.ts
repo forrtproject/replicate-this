@@ -34,4 +34,7 @@ export const authClient = createAuthClient({
 /** True when the SPA and API are on different origins, so cookies won't carry. */
 export const usePopupSignIn = apiOrigin !== ''
 
+/** A guess, before the session has loaded; cookie-only sessions are missed. */
+export const hasStoredSession = () => getStoredPopupToken() !== null
+
 export const { useSession, signIn, signOut } = authClient

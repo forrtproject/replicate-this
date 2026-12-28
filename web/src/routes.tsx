@@ -1,4 +1,4 @@
-import { Link, createBrowserRouter, Navigate } from 'react-router-dom'
+import { Link, Navigate, type RouteObject } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { RequireAuth } from '@/components/auth/RequireAuth'
 import { SignInPage } from '@/pages/SignInPage'
@@ -16,8 +16,9 @@ import { UsersPage } from '@/pages/UsersPage'
 import { DocPage } from '@/pages/DocPage'
 import { ResearcherPage } from '@/pages/ResearcherPage'
 import { NotFoundPage } from '@/pages/stubs'
+import { PAGES } from '@/lib/seo'
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     children: [
@@ -43,7 +44,8 @@ export const router = createBrowserRouter([
         element: (
           <DocPage
             src="/nomination-guidelines.md"
-            title="Nomination guidelines"
+            title={PAGES.guidelines.title}
+            description={PAGES.guidelines.description}
             footer={
               <div className="flex flex-wrap items-center gap-4">
                 <Link to="/nominate" className="btn-primary">
@@ -57,7 +59,16 @@ export const router = createBrowserRouter([
           />
         ),
       },
-      { path: 'code-of-conduct', element: <DocPage src="/code-of-conduct.md" title="Code of Conduct" /> },
+      {
+        path: 'code-of-conduct',
+        element: (
+          <DocPage
+            src="/code-of-conduct.md"
+            title={PAGES.codeOfConduct.title}
+            description={PAGES.codeOfConduct.description}
+          />
+        ),
+      },
       {
         path: 'nominate',
         element: (
@@ -117,6 +128,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-], {
-  basename: import.meta.env.BASE_URL.replace(/\/$/, ''),
-})
+]

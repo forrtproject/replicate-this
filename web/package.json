@@ -8,6 +8,7 @@
     "dev": "vite",
     "dev:remote": "vite --mode remote",
     "build": "tsc -b && vite build",
+    "build:pages": "npm run build && node scripts/prerender.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
