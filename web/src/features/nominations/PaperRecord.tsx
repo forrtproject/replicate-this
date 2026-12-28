@@ -1,4 +1,5 @@
-import { doiCandidate, usePubPeer, useRetractionNotice, type PubPeerThread, type RetractionNotice } from './api'
+import { doiCandidate, usePubPeer, useRetractionNotice, type RetractionNotice } from './api'
+import type { PubPeerThread } from './pubpeer'
 
 const LINK = 'text-brand-deep underline'
 
@@ -42,7 +43,7 @@ export function PaperRecord({ doi }: { doi: string }) {
   const retraction = useRetractionNotice(doi)
   const pubpeer = usePubPeer(doi)
   const notice = retraction.data?.notice
-  const thread = pubpeer.data?.thread
+  const thread = pubpeer.data
   return (
     <div className="space-y-1.5 text-muted-foreground">
       {notice ? (
@@ -86,7 +87,7 @@ export function PaperRecord({ doi }: { doi: string }) {
 export function PaperRecordNotice({ doi: raw }: { doi: string }) {
   const doi = doiCandidate(raw)
   const notice = useRetractionNotice(doi).data?.notice
-  const thread = usePubPeer(doi).data?.thread
+  const thread = usePubPeer(doi).data
   if (!notice && !thread) return null
   return (
     <div className="mt-2 space-y-1.5 rounded-md border border-line bg-card px-3 py-2.5 text-sm">

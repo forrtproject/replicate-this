@@ -84,7 +84,7 @@ Both deploy from `main` through GitHub Actions:
 | `server` | `npm run dev` / `build` / `start` | run / compile / serve the API |
 | `server` | `npm run db:generate` / `db:migrate` | create / apply Drizzle migrations |
 | `server` | `npm run db:seed` / `db:demo` / `make-admin` | sample data; grant the maintainer role |
-| `server` | `npm test` | unit tests (email hashing, email-action tokens, OAuth token scrubbing, profile links, Crossref, Slack, retractions, PubPeer) |
+| `server` | `npm test` | unit tests (email hashing, email-action tokens, OAuth token scrubbing, profile links, Crossref, Slack, retractions) |
 | `server` | `npm run export:data` | write the public registry export |
 | `web` | `npm run dev` / `dev:remote` / `build` | run locally / run against the deployed API / build |
 | `web` | `npm test` / `lint` | component and logic tests / ESLint |

@@ -15,7 +15,6 @@ import { notificationsRouter } from '@/routes/notifications'
 import { profileRouter } from '@/routes/profile'
 import { floraRouter } from '@/routes/flora'
 import { retractionsRouter } from '@/routes/retractions'
-import { pubpeerRouter } from '@/routes/pubpeer'
 import { researchersRouter } from '@/routes/researchers'
 import { slackRouter } from '@/routes/slack'
 import { adminRouter } from '@/routes/admin'
@@ -77,7 +76,6 @@ export function createApp() {
   app.route('/api/researchers', researchersRouter)
   app.route('/api/flora', floraRouter)
   app.route('/api/retractions', retractionsRouter)
-  app.route('/api/pubpeer', pubpeerRouter)
   app.route('/api/slack', slackRouter)
   app.route('/api/admin', adminRouter)
 

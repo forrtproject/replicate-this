@@ -1,4 +1,4 @@
-// Same endpoint and developer key as the FORRT ORE browser extension.
+// Called from the browser, as FORRT ORE does with the same key: the limit is 20 requests per IP address.
 const PUBPEER_API = 'https://pubpeer.com/v3/publications?devkey=PubMedChrome'
 
 export interface PubPeerThread {
@@ -34,27 +34,13 @@ export function parsePubPeerResponse(body: unknown, doi: string): PubPeerThread 
   return { comments, statcheck, url: hit.url }
 }
 
-const CACHE_TTL_MS = 6 * 60 * 60_000
-const CACHE_MAX = 500
-const cache = new Map<string, { thread: PubPeerThread | null; at: number }>()
-let rateLimitedUntil = 0
-
 export async function fetchPubPeer(doi: string): Promise<PubPeerThread | null> {
-  const hit = cache.get(doi)
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.thread
-  if (Date.now() < rateLimitedUntil) throw new Error('PubPeer rate limit in effect')
   const res = await fetch(PUBPEER_API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dois: [doi] }),
-    signal: AbortSignal.timeout(6000),
+    body: JSON.stringify({ dois: [doi.toLowerCase()] }),
+    signal: AbortSignal.timeout(10_000),
   })
-  if (res.status === 429) {
-    rateLimitedUntil = Date.now() + (Number(res.headers.get('Retry-After')) || 60) * 1000
-  }
   if (!res.ok) throw new Error(`PubPeer answered HTTP ${res.status}`)
-  const thread = parsePubPeerResponse(await res.json(), doi)
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!)
-  cache.set(doi, { thread, at: Date.now() })
-  return thread
+  return parsePubPeerResponse(await res.json(), doi)
 }
