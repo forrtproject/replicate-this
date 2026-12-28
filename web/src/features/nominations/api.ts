@@ -185,3 +185,32 @@ export function useSetPrediction(nominationId: string) {
       }),
   })
 }
+
+export interface RetractionNotice {
+  kind: 'retraction' | 'concern'
+  url: string | null
+}
+
+export interface PubPeerThread {
+  comments: number
+  statcheck: 'none' | 'some' | 'all'
+  url: string
+}
+
+export function useRetractionNotice(doi: string | null) {
+  return useQuery({
+    queryKey: ['retractions', doi?.toLowerCase()],
+    queryFn: () => api.get<{ notice: RetractionNotice | null }>(`/retractions?doi=${encodeURIComponent(doi!)}`),
+    enabled: !!doi,
+    staleTime: 60 * 60_000,
+  })
+}
+
+export function usePubPeer(doi: string | null) {
+  return useQuery({
+    queryKey: ['pubpeer', doi?.toLowerCase()],
+    queryFn: () => api.get<{ thread: PubPeerThread | null }>(`/pubpeer?doi=${encodeURIComponent(doi!)}`),
+    enabled: !!doi,
+    staleTime: 60 * 60_000,
+  })
+}

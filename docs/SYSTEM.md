@@ -276,6 +276,8 @@ everything except `/api/auth/*` (Better Auth) and `/api/email-actions/*`
 | `/api/comments` | `GET /:id` threaded list (with like counts) · `POST /:id` comment/reply · `POST /:commentId/like` toggle · `POST /:commentId/flag` report (no user deletion; maintainers hide via admin) |
 | `/api/researchers` | `GET /:token` public profile by 8-char researcher token: name, avatar, links, public nominations and contributions |
 | `/api/flora` | `GET /?doi=` published replications and reproductions of a paper, from FORRT's FLoRA API (cached 6 h) |
+| `/api/retractions` | `GET /?doi=` the paper's retraction or expression of concern, from Retraction Watch (list refreshed daily) |
+| `/api/pubpeer` | `GET /?doi=` PubPeer comment count and thread link (cached 6 h) |
 | `/api/subscriptions` | `POST /:id/toggle` watch |
 | `/api/updates` | `GET /:id` timeline · `POST /:id` post update (+ completion request) |
 | `/api/inquiries` | `POST /:id` message the team |
@@ -354,6 +356,19 @@ approval whenever `SLACK_BOT_TOKEN` is set. When it was active:
 `server/src/lib/flora.ts` asks `rep-api.forrt.org` (no key needed) which
 replications and reproductions of a DOI are already published. Shown on the
 nomination form and on study pages; if it is down, only that panel is affected.
+
+### Retraction Watch
+`server/src/lib/retractions.ts` downloads the `retractions.json` that the FORRT ORE
+browser extension (`forrtproject/forrt-ore`) rebuilds daily from Retraction Watch
+data (CC BY 4.0), and keeps it in memory. It covers papers whose latest status is a
+retraction or an expression of concern; corrections and reinstated papers are left
+out. If a refresh fails, the previous list stays in use. **Moving or renaming that
+file in `forrt-ore` breaks this check.**
+
+### PubPeer
+`server/src/lib/pubpeer.ts` uses the same PubPeer endpoint and developer key as
+FORRT ORE to get a paper's comment count and thread link. Comments by FORRT itself
+are not counted, and Statcheck's automated comments are labelled as such.
 
 ### Postmark (email)
 See § 5. EU data region. Used only when SMTP is not set.
@@ -443,7 +458,7 @@ takes it from the `VITE_API_ORIGIN` Actions variable, falling back for now to
   with `npx tsx src/scripts/dev-sessions.ts` in `server/` (dev only); usage is
   in the script header.
 - **Tests:** `npm test` in `server/` (email hashing, email-action tokens, OAuth
-  token scrubbing, profile links, Crossref, Slack client) and in `web/` (status
+  token scrubbing, profile links, Crossref, Slack client, retractions, PubPeer) and in `web/` (status
   labels, journal tags, search, forecast wording, year rule, pending actions,
   Markdown rendering, formatting).
 - **`.env` is read once at startup.** Restart the API after editing it.
